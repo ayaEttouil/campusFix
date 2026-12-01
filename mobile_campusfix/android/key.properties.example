@@ -1,0 +1,8 @@
+# Copier ce fichier vers android/key.properties
+# puis renseigner les secrets. Ne jamais commiter android/key.properties
+# ni le fichier .jks.
+
+storePassword=remplacer-par-le-mot-de-passe-du-keystore
+keyPassword=remplacer-par-le-mot-de-passe-de-la-cle
+keyAlias=campusfix
+storeFile=campusfix-release.jks

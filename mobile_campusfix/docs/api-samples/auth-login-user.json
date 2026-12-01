@@ -1,0 +1,13 @@
+{
+    "token":  "JWT_REDACTED",
+    "type":  "Bearer",
+    "expiresIn":  3600,
+    "role":  "USER",
+    "utilisateur":  {
+                        "id":  4,
+                        "nom":  "Étudiant CampusFix",
+                        "email":  "user@campusfix.ma",
+                        "role":  "USER",
+                        "actif":  true
+                    }
+}

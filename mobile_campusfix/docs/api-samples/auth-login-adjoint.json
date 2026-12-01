@@ -1,0 +1,13 @@
+{
+    "token":  "JWT_REDACTED",
+    "type":  "Bearer",
+    "expiresIn":  3600,
+    "role":  "ADJOINT",
+    "utilisateur":  {
+                        "id":  2,
+                        "nom":  "Adjoint CampusFix",
+                        "email":  "adjoint@campusfix.ma",
+                        "role":  "ADJOINT",
+                        "actif":  true
+                    }
+}

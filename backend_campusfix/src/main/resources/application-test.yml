@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:campusfix_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: false
+
+app:
+  cors:
+    allowed-origins: http://localhost:4200
+  jwt:
+    # Valeur de test uniquement, jamais utilisée hors du profil test.
+    secret: campusfix-test-secret-key-only-for-junit-2026-0123456789
+    expiration-ms: 3600000
+  initial-data:
+    enabled: false
+    seed-sample-data: false

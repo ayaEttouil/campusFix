@@ -1,0 +1,48 @@
+# --- Systèmes et éditeurs ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+*.iml
+.vscode/
+.github/modernize/
+
+# --- Builds et dépendances ---
+**/build/
+**/target/
+**/.dart_tool/
+**/.gradle/
+**/.pub-cache/
+**/coverage/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/node_modules/
+
+# --- Flutter / Android ---
+**/*.apk
+**/*.aab
+**/*.jks
+**/*.keystore
+**/*.p12
+**/android/local.properties
+**/android/key.properties
+!**/key.properties.example
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+**/google-services.json
+**/firebase_options.dart
+
+# --- Backend : logs et bases locales ---
+*.log
+*.pid
+*.hprof
+hs_err_pid*
+**/*.mv.db
+**/*.trace.db
