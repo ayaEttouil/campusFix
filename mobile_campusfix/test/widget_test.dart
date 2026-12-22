@@ -28,9 +28,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(repository),
-        ],
+        overrides: [authRepositoryProvider.overrideWithValue(repository)],
         child: const CampusFixApp(),
       ),
     );
@@ -40,8 +38,9 @@ void main() {
     expect(find.text('Se connecter'), findsOneWidget);
   });
 
-  testWidgets('redirige un administrateur vers la liste des demandes',
-      (tester) async {
+  testWidgets('redirige un administrateur vers la liste des demandes', (
+    tester,
+  ) async {
     final authRepository = _MockAuthRepository();
     final ticketsRepository = _MockTicketsRepository();
 
@@ -130,6 +129,8 @@ void main() {
       find.byKey(const Key('login-password')),
       'Secret123!',
     );
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
 

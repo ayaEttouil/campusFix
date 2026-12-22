@@ -1,34 +1,47 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_chip.dart';
 import '../../data/statut_rapport.dart';
 
 class RapportStatusChip extends StatelessWidget {
-  const RapportStatusChip({super.key, required this.statut});
+  const RapportStatusChip({
+    super.key,
+    required this.statut,
+    this.compact = true,
+  });
 
   final StatutRapport statut;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final couleur = switch (statut) {
-      StatutRapport.brouillon => const Color(0xFF2563EB),
-      StatutRapport.envoye => const Color(0xFFD97706),
-      StatutRapport.lu => const Color(0xFF15803D),
+    final (foreground, background, icon) = switch (statut) {
+      StatutRapport.brouillon => (
+        AppColors.info,
+        AppColors.infoSoft,
+        AppIcons.rapportBrouillon,
+      ),
+      StatutRapport.envoye => (
+        AppColors.warning,
+        AppColors.warningSoft,
+        AppIcons.rapportEnvoye,
+      ),
+      StatutRapport.lu => (
+        AppColors.success,
+        AppColors.successSoft,
+        AppIcons.rapportLu,
+      ),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: couleur.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: couleur.withValues(alpha: 0.28)),
-      ),
-      child: Text(
-        statut.label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: couleur,
-              fontWeight: FontWeight.w700,
-            ),
-      ),
+    return AppChip(
+      label: statut.label,
+      icon: icon,
+      foreground: foreground,
+      background: background,
+      borderColor: foreground.withValues(alpha: 0.2),
+      compact: compact,
+      semanticLabel: 'Statut du rapport : ${statut.label}',
     );
   }
 }

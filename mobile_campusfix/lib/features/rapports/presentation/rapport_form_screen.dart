@@ -3,20 +3,22 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/strings.dart';
 import '../../../core/utils/validators.dart';
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../dashboard/application/dashboard_providers.dart';
 import '../../dashboard/data/statistiques_globales.dart';
 import '../application/rapports_providers.dart';
 import '../data/rapport.dart';
 
 class RapportFormScreen extends ConsumerStatefulWidget {
-  const RapportFormScreen({
-    super.key,
-    this.rapportId,
-    this.rapportInitial,
-  });
+  const RapportFormScreen({super.key, this.rapportId, this.rapportInitial});
 
   final int? rapportId;
   final Rapport? rapportInitial;
@@ -114,8 +116,7 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
 
   Future<void> _chargerResumeStatistiques() async {
     try {
-      final statistiques =
-          await ref.read(statistiquesDashboardProvider.future);
+      final statistiques = await ref.read(statistiquesDashboardProvider.future);
       if (!mounted || _contenuModifie || _contenuController.text.isNotEmpty) {
         return;
       }
@@ -130,17 +131,12 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
     }
   }
 
-  String _construireResume(
-    StatistiquesGlobales statistiques,
-    String periode,
-  ) {
+  String _construireResume(StatistiquesGlobales statistiques, String periode) {
     final buffer = StringBuffer()
       ..writeln('Bilan CampusFix — $periode')
       ..writeln()
       ..writeln('Total des demandes : ${statistiques.totalTickets}')
-      ..writeln(
-        'Demandes non clôturées : ${statistiques.ticketsNonClotures}',
-      )
+      ..writeln('Demandes non clôturées : ${statistiques.ticketsNonClotures}')
       ..writeln('Demandes clôturées : ${statistiques.ticketsClotures}')
       ..writeln()
       ..writeln('Répartition par statut :');
@@ -189,9 +185,7 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
           return;
         }
         ref.invalidate(rapportsProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Rapport modifié.')),
-        );
+        AppSnackBar.success(context, 'Rapport modifié.');
         context.pop();
       } else {
         await repository.creer(
@@ -203,9 +197,7 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
           return;
         }
         ref.invalidate(rapportsProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Rapport créé en brouillon.')),
-        );
+        AppSnackBar.success(context, 'Rapport créé en brouillon.');
         context.pop();
       }
     } on ApiException catch (erreur) {
@@ -233,15 +225,19 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (_chargementInitial) {
-      return const Scaffold(
-        body: LoadingView(message: 'Chargement du rapport…'),
+      return Scaffold(
+        appBar: AppBar(title: const Text('Modifier le rapport')),
+        body: const AppLoadingState(
+          message: 'Chargement du rapport…',
+          itemCount: 4,
+        ),
       );
     }
 
     if (_erreurChargement != null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Modifier le rapport')),
-        body: ErrorView(
+        body: AppErrorState(
           message: _erreurChargement!,
           onRetry: _chargerRapport,
         ),
@@ -250,11 +246,14 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
 
     if (!_initialise) {
       return const Scaffold(
-        body: LoadingView(message: 'Chargement…'),
+        body: AppLoadingState(message: AppStrings.chargement, itemCount: 3),
       );
     }
 
     final theme = Theme.of(context);
+    final boutonLabel = widget.estModification
+        ? 'Enregistrer le brouillon'
+        : 'Créer le brouillon';
 
     return Scaffold(
       appBar: AppBar(
@@ -264,94 +263,106 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            Text(
-              widget.estModification
-                  ? 'Seul un brouillon peut être modifié.'
-                  : 'Le contenu est pré-rempli avec les statistiques actuelles. '
-                      'Vous pouvez le modifier librement.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            120,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.estModification
+                    ? 'Seul un brouillon peut être modifié.'
+                    : 'Le contenu est pré-rempli avec les statistiques actuelles. '
+                          'Vous pouvez le modifier librement.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              key: const Key('rapport-titre'),
-              controller: _titreController,
-              maxLength: 150,
-              textInputAction: TextInputAction.next,
-              validator: (valeur) =>
-                  _erreursServeur['titre'] ?? Validators.titreRapport(valeur),
-              decoration: const InputDecoration(
-                labelText: 'Titre *',
-                hintText: 'Ex. Bilan des interventions réseau',
-                prefixIcon: Icon(Icons.title_rounded),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              key: const Key('rapport-periode'),
-              controller: _periodeController,
-              maxLength: 30,
-              textInputAction: TextInputAction.next,
-              validator: (valeur) =>
-                  _erreursServeur['periode'] ??
-                  Validators.periodeRapport(valeur),
-              decoration: const InputDecoration(
-                labelText: 'Période *',
-                hintText: '2026-2027',
-                prefixIcon: Icon(Icons.calendar_month_outlined),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              key: const Key('rapport-contenu'),
-              controller: _contenuController,
-              minLines: 10,
-              maxLines: 20,
-              maxLength: 20000,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              onChanged: (_) => _contenuModifie = true,
-              validator: (valeur) =>
-                  _erreursServeur['contenu'] ??
-                  Validators.contenuRapport(valeur),
-              decoration: const InputDecoration(
-                labelText: 'Contenu *',
-                alignLabelWithHint: true,
-              ),
-            ),
-            if (_erreurServeur != null) ...[
-              const SizedBox(height: 12),
-              _BandeauErreur(message: _erreurServeur!),
-            ],
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              key: const Key('rapport-submit'),
-              onPressed: _envoiEnCours ? null : _soumettre,
-              icon: _envoiEnCours
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
-                    )
-                  : Icon(
-                      widget.estModification
-                          ? Icons.save_outlined
-                          : Icons.note_add_outlined,
+              const SizedBox(height: AppSpacing.lg),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _EnTeteSection(
+                      titre: 'Informations',
+                      icone: Icons.description_outlined,
                     ),
-              label: Text(
-                _envoiEnCours
-                    ? 'Enregistrement…'
-                    : widget.estModification
-                        ? 'Enregistrer le brouillon'
-                        : 'Créer le brouillon',
+                    const SizedBox(height: AppSpacing.md),
+                    AppTextField(
+                      fieldKey: const Key('rapport-titre'),
+                      controller: _titreController,
+                      label: 'Titre *',
+                      hint: 'Ex. Bilan des interventions réseau',
+                      prefixIcon: Icons.title_rounded,
+                      maxLength: 150,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.sentences,
+                      validator: (valeur) =>
+                          _erreursServeur['titre'] ??
+                          Validators.titreRapport(valeur),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      fieldKey: const Key('rapport-periode'),
+                      controller: _periodeController,
+                      label: 'Période *',
+                      hint: '2026-2027',
+                      prefixIcon: Icons.calendar_month_outlined,
+                      maxLength: 30,
+                      textInputAction: TextInputAction.next,
+                      validator: (valeur) =>
+                          _erreursServeur['periode'] ??
+                          Validators.periodeRapport(valeur),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _EnTeteSection(
+                      titre: 'Contenu du bilan',
+                      icone: Icons.notes_rounded,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppTextField(
+                      fieldKey: const Key('rapport-contenu'),
+                      controller: _contenuController,
+                      label: 'Contenu *',
+                      hint: 'Rédigez votre bilan…',
+                      minLines: 10,
+                      maxLines: 20,
+                      maxLength: 20000,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => _contenuModifie = true,
+                      helper: 'Le brouillon reste modifiable avant son envoi.',
+                      validator: (valeur) =>
+                          _erreursServeur['contenu'] ??
+                          Validators.contenuRapport(valeur),
+                    ),
+                  ],
+                ),
+              ),
+              if (_erreurServeur != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _BandeauErreur(message: _erreurServeur!),
+              ],
+            ],
+          ),
         ),
+      ),
+      bottomNavigationBar: _BarreSoumission(
+        label: boutonLabel,
+        loading: _envoiEnCours,
+        onPressed: _envoiEnCours ? null : _soumettre,
       ),
     );
   }
@@ -363,6 +374,64 @@ class _RapportFormScreenState extends ConsumerState<RapportFormScreen> {
   }
 }
 
+class _EnTeteSection extends StatelessWidget {
+  const _EnTeteSection({required this.titre, required this.icone});
+
+  final String titre;
+  final IconData icone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        AppIconBadge(icon: icone, size: 30, iconSize: 16),
+        const SizedBox(width: AppSpacing.sm),
+        Text(titre, style: Theme.of(context).textTheme.titleMedium),
+      ],
+    );
+  }
+}
+
+class _BarreSoumission extends StatelessWidget {
+  const _BarreSoumission({
+    required this.label,
+    required this.loading,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool loading;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.sm,
+            AppSpacing.xl,
+            AppSpacing.sm,
+          ),
+          child: AppButton(
+            key: const Key('rapport-submit'),
+            label: label,
+            icon: Icons.note_add_outlined,
+            loading: loading,
+            onPressed: onPressed,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _BandeauErreur extends StatelessWidget {
   const _BandeauErreur({required this.message});
 
@@ -370,27 +439,24 @@ class _BandeauErreur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: theme.colorScheme.onErrorContainer,
-          ),
-          const SizedBox(width: 10),
+          const Icon(AppIcons.erreur, size: 20, color: AppColors.danger),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

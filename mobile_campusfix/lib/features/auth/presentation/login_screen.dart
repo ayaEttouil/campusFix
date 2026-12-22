@@ -2,7 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/strings.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_illustration.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../application/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -17,7 +23,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _motDePasseController = TextEditingController();
 
-  bool _motDePasseVisible = false;
   bool _enChargement = false;
   String? _erreurServeur;
 
@@ -43,7 +48,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      await ref.read(authControllerProvider.notifier).connecter(
+      await ref
+          .read(authControllerProvider.notifier)
+          .connecter(
             email: _emailController.text,
             motDePasse: _motDePasseController.text,
           );
@@ -53,9 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } on Object {
       if (mounted) {
-        setState(
-          () => _erreurServeur = 'Une erreur inattendue est survenue.',
-        );
+        setState(() => _erreurServeur = AppStrings.serveurInjoignable);
       }
     } finally {
       if (mounted) {
@@ -75,16 +80,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xxl,
+              vertical: AppSpacing.xxxl,
+            ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const _EnteteConnexion(),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: AppSpacing.xxl),
                     if (messageSession != null) ...[
                       _BandeauSession(
                         message: messageSession,
@@ -94,110 +102,75 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               .effacerMessage();
                         },
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.md),
                     ],
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Connexion',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            AppStrings.connexion,
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Accédez à votre espace CampusFix.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Accédez à votre espace CampusFix.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            TextFormField(
-                              key: const Key('login-email'),
-                              controller: _emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              autofillHints: const [
-                                AutofillHints.username,
-                                AutofillHints.email,
-                              ],
-                              validator: Validators.email,
-                              decoration: const InputDecoration(
-                                labelText: 'Email',
-                                hintText: 'prenom.nom@campusfix.ma',
-                                prefixIcon: Icon(Icons.mail_outline_rounded),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              key: const Key('login-password'),
-                              controller: _motDePasseController,
-                              obscureText: !_motDePasseVisible,
-                              textInputAction: TextInputAction.done,
-                              autofillHints: const [AutofillHints.password],
-                              validator: Validators.motDePasse,
-                              onFieldSubmitted: (_) {
-                                if (!_enChargement) {
-                                  _seConnecter();
-                                }
-                              },
-                              decoration: InputDecoration(
-                                labelText: 'Mot de passe',
-                                prefixIcon: const Icon(
-                                  Icons.lock_outline_rounded,
-                                ),
-                                suffixIcon: IconButton(
-                                  tooltip: _motDePasseVisible
-                                      ? 'Masquer le mot de passe'
-                                      : 'Afficher le mot de passe',
-                                  onPressed: () {
-                                    setState(
-                                      () => _motDePasseVisible =
-                                          !_motDePasseVisible,
-                                    );
-                                  },
-                                  icon: Icon(
-                                    _motDePasseVisible
-                                        ? Icons.visibility_off_outlined
-                                        : Icons.visibility_outlined,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (_erreurServeur != null) ...[
-                              const SizedBox(height: 16),
-                              _MessageErreur(message: _erreurServeur!),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          AppTextField(
+                            fieldKey: const Key('login-email'),
+                            controller: _emailController,
+                            label: 'Email',
+                            hint: 'prenom.nom@campusfix.ma',
+                            prefixIcon: Icons.mail_outline_rounded,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [
+                              AutofillHints.username,
+                              AutofillHints.email,
                             ],
-                            const SizedBox(height: 20),
-                            FilledButton(
-                              key: const Key('login-submit'),
-                              onPressed:
-                                  _enChargement ? null : _seConnecter,
-                              child: _enChargement
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                      ),
-                                    )
-                                  : const Text('Se connecter'),
-                            ),
+                            validator: Validators.email,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          AppTextField(
+                            fieldKey: const Key('login-password'),
+                            controller: _motDePasseController,
+                            label: AppStrings.motDePasse,
+                            hint: 'Votre mot de passe',
+                            prefixIcon: Icons.lock_outline_rounded,
+                            obscureText: true,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
+                            validator: Validators.motDePasse,
+                            onFieldSubmitted: (_) {
+                              if (!_enChargement) {
+                                _seConnecter();
+                              }
+                            },
+                          ),
+                          if (_erreurServeur != null) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            _MessageErreur(message: _erreurServeur!),
                           ],
-                        ),
+                          const SizedBox(height: AppSpacing.xl),
+                          AppButton(
+                            key: const Key('login-submit'),
+                            label: AppStrings.seConnecter,
+                            loading: _enChargement,
+                            onPressed: _enChargement ? null : _seConnecter,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpacing.xl),
                     Text(
                       'CampusFix — gestion des demandes de dépannage',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: theme.textTheme.bodySmall,
                     ),
                   ],
                 ),
@@ -219,32 +192,30 @@ class _EnteteConnexion extends StatelessWidget {
 
     return Column(
       children: [
-        Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Icon(
-            Icons.build_circle_outlined,
-            size: 46,
-            color: theme.colorScheme.onPrimaryContainer,
-          ),
+        const AppIllustration(
+          type: AppIllustrationType.university,
+          size: 116,
+          semanticLabel: 'Logo CampusFix',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         Text(
-          'CampusFix',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
+          AppStrings.appName,
+          style: theme.textTheme.displaySmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          AppStrings.etablissement,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: AppColors.textSecondary,
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.sm),
         Text(
-          'Gestion des demandes de dépannage du campus',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          AppStrings.slogan,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.textSecondary,
           ),
           textAlign: TextAlign.center,
         ),
@@ -254,45 +225,47 @@ class _EnteteConnexion extends StatelessWidget {
 }
 
 class _BandeauSession extends StatelessWidget {
-  const _BandeauSession({
-    required this.message,
-    required this.onFermer,
-  });
+  const _BandeauSession({required this.message, required this.onFermer});
 
   final String message;
   final VoidCallback onFermer;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            color: theme.colorScheme.onTertiaryContainer,
+          const Icon(
+            AppIcons.information,
+            size: 20,
+            color: AppColors.accentForeground,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onTertiaryContainer,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.accentForeground),
             ),
           ),
           IconButton(
-            tooltip: 'Fermer',
+            tooltip: AppStrings.fermer,
             onPressed: onFermer,
-            icon: Icon(
-              Icons.close_rounded,
-              color: theme.colorScheme.onTertiaryContainer,
+            icon: const Icon(
+              AppIcons.fermer,
+              size: 19,
+              color: AppColors.accentForeground,
             ),
           ),
         ],
@@ -308,27 +281,24 @@ class _MessageErreur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: theme.colorScheme.onErrorContainer,
-          ),
-          const SizedBox(width: 10),
+          const Icon(AppIcons.erreur, size: 20, color: AppColors.danger),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

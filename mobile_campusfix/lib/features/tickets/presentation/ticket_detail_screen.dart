@@ -6,9 +6,16 @@ import '../../../core/models/enums.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/utils/strings.dart';
 import '../../../core/utils/validators.dart';
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_chip.dart';
+import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_list_section.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../admin/application/admin_providers.dart';
@@ -29,8 +36,7 @@ class TicketDetailScreen extends ConsumerStatefulWidget {
   final int ticketId;
 
   @override
-  ConsumerState<TicketDetailScreen> createState() =>
-      _TicketDetailScreenState();
+  ConsumerState<TicketDetailScreen> createState() => _TicketDetailScreenState();
 }
 
 class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
@@ -69,10 +75,9 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     });
 
     try {
-      await ref.read(commentsRepositoryProvider).ajouterCommentaire(
-            widget.ticketId,
-            _commentaireController.text,
-          );
+      await ref
+          .read(commentsRepositoryProvider)
+          .ajouterCommentaire(widget.ticketId, _commentaireController.text);
 
       if (!mounted) {
         return;
@@ -80,9 +85,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
 
       _commentaireController.clear();
       ref.invalidate(ticketDetailProvider(widget.ticketId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Commentaire ajouté.')),
-      );
+      AppSnackBar.success(context, 'Commentaire ajouté.');
     } on ApiException catch (exception) {
       if (mounted) {
         setState(() => _erreurCommentaire = exception.message);
@@ -110,11 +113,11 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
       await action();
     } on ApiException catch (erreur) {
       if (mounted) {
-        _afficherMessage(erreur.message);
+        _afficherMessage(erreur.message, erreur: true);
       }
     } on Object {
       if (mounted) {
-        _afficherMessage('Une erreur est survenue. Réessayez.');
+        _afficherMessage('Une erreur est survenue. Réessayez.', erreur: true);
       }
     } finally {
       if (mounted) {
@@ -123,10 +126,12 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     }
   }
 
-  void _afficherMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+  void _afficherMessage(String message, {bool erreur = false}) {
+    if (erreur) {
+      AppSnackBar.error(context, message);
+    } else {
+      AppSnackBar.info(context, message);
+    }
   }
 
   bool _peutModifier(TicketResume ticket, Utilisateur utilisateur) {
@@ -147,8 +152,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     if (utilisateur.isAdmin) {
       return true;
     }
-    return utilisateur.isAgent &&
-        ticket.agentAssigne?.id == utilisateur.id;
+    return utilisateur.isAgent && ticket.agentAssigne?.id == utilisateur.id;
   }
 
   bool _peutAssigner(TicketResume ticket, Utilisateur utilisateur) {
@@ -162,43 +166,40 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
       return;
     }
 
-    final choix = await showModalBottomSheet<StatutTicket>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Changer le statut',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text('Statut actuel : ${ticket.statut.label}'),
-                  ],
-                ),
-              ),
-              for (final statut in suivants)
-                ListTile(
-                  leading: const Icon(Icons.arrow_forward_rounded),
-                  title: Text(statut.label),
-                  subtitle: Text(_descriptionTransition(statut)),
-                  onTap: () => Navigator.of(context).pop(statut),
-                ),
-              const SizedBox(height: 8),
-            ],
+    final choix = await showAppSheet<StatutTicket>(
+      context,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppSheetHeader(
+            title: 'Changer le statut',
+            subtitle: 'Statut actuel : ${ticket.statut.label}',
+            onClose: () => Navigator.of(context).pop(),
           ),
-        );
-      },
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.sm,
+            ),
+            child: AppListSection(
+              children: [
+                for (final statut in suivants)
+                  AppListTile(
+                    leading: AppIconBadge(
+                      icon: AppIcons.statut(statut),
+                      background: AppColors.fondStatut(statut),
+                      foreground: AppColors.statut(statut),
+                    ),
+                    title: statut.label,
+                    subtitle: _descriptionTransition(statut),
+                    onTap: () => Navigator.of(context).pop(statut),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+      ),
     );
 
     if (choix == null || !mounted) {
@@ -206,36 +207,23 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     }
 
     if (choix == StatutTicket.cloturee) {
-      final confirme = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Clôturer la demande ?'),
-          content: const Text(
+      final confirme = await AppDialog.confirmer(
+        context,
+        titre: 'Clôturer la demande ?',
+        message:
             'Cette action est définitive. Le ticket ne pourra plus être '
             'modifié ni recevoir de commentaires.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Clôturer'),
-            ),
-          ],
-        ),
+        confirmerLabel: 'Clôturer',
+        destructif: true,
       );
 
-      if (confirme != true || !mounted) {
+      if (!confirme || !mounted) {
         return;
       }
     }
 
     await _executerAction(() async {
-      await ref
-          .read(ticketsRepositoryProvider)
-          .changerStatut(ticket.id, choix);
+      await ref.read(ticketsRepositoryProvider).changerStatut(ticket.id, choix);
       ref.invalidate(ticketDetailProvider(ticket.id));
       ref.read(ticketsControllerProvider.notifier).rafraichir();
       if (mounted) {
@@ -254,85 +242,83 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   }
 
   Future<void> _ouvrirAssignation(TicketResume ticket) async {
-    final agent = await showModalBottomSheet<UtilisateurResume>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) {
-        return Consumer(
-          builder: (context, ref, _) {
-            final agentsAsync = ref.watch(agentsProvider);
+    final agent = await showAppSheet<UtilisateurResume>(
+      context,
+      child: Consumer(
+        builder: (context, ref, _) {
+          final agentsAsync = ref.watch(agentsProvider);
 
-            return SafeArea(
+          return SafeArea(
+            top: false,
+            child: SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.62,
               child: agentsAsync.when(
-                loading: () => const SizedBox(
-                  height: 260,
-                  child: LoadingView(
-                    message: 'Chargement des agents…',
-                  ),
+                loading: () => const AppLoadingState(
+                  message: 'Chargement des agents…',
+                  itemCount: 3,
                 ),
-                error: (erreur, stack) => SizedBox(
-                  height: 260,
-                  child: ErrorView(
-                    message: _messageErreur(erreur),
-                    onRetry: () => ref.invalidate(agentsProvider),
-                  ),
+                error: (erreur, stack) => AppErrorState(
+                  message: _messageErreur(erreur),
+                  onRetry: () => ref.invalidate(agentsProvider),
+                  compact: true,
                 ),
                 data: (agents) {
                   if (agents.isEmpty) {
-                    return const SizedBox(
-                      height: 220,
-                      child: Center(
-                        child: Text('Aucun agent actif disponible.'),
-                      ),
+                    return const AppEmptyState(
+                      title: 'Aucun agent actif',
+                      message: 'Aucun agent actif n’est disponible.',
+                      compact: true,
                     );
                   }
 
                   return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                        child: Text(
-                          ticket.agentAssigne == null
-                              ? 'Assigner un agent'
-                              : 'Réassigner la demande',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
+                      AppSheetHeader(
+                        title: ticket.agentAssigne == null
+                            ? 'Assigner un agent'
+                            : 'Réassigner la demande',
+                        subtitle: ticket.titre,
+                        onClose: () => Navigator.of(context).pop(),
                       ),
-                      Flexible(
-                        child: ListView(
-                          shrinkWrap: true,
-                          children: [
-                            for (final agent in agents)
-                              ListTile(
-                                leading: CircleAvatar(
-                                  child: Text(agent.initiales),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.xl,
+                            0,
+                            AppSpacing.xl,
+                            AppSpacing.xl,
+                          ),
+                          child: AppListSection(
+                            children: [
+                              for (final agent in agents)
+                                AppListTile(
+                                  leading: AppAvatar(
+                                    name: agent.nom,
+                                    radius: 18,
+                                  ),
+                                  title: agent.nom,
+                                  subtitle: agent.email,
+                                  showChevron: false,
+                                  trailing: ticket.agentAssigne?.id == agent.id
+                                      ? const Icon(
+                                          AppIcons.statutCloturee,
+                                          color: AppColors.success,
+                                        )
+                                      : null,
+                                  onTap: () => Navigator.of(context).pop(agent),
                                 ),
-                                title: Text(agent.nom),
-                                subtitle: Text(agent.email),
-                                trailing: ticket.agentAssigne?.id == agent.id
-                                    ? const Icon(Icons.check_circle_rounded)
-                                    : null,
-                                onTap: () =>
-                                    Navigator.of(context).pop(agent),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 12),
                     ],
                   );
                 },
               ),
-            );
-          },
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
 
     if (agent == null || !mounted) {
@@ -345,9 +331,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     }
 
     await _executerAction(() async {
-      await ref
-          .read(ticketsRepositoryProvider)
-          .assigner(ticket.id, agent.id);
+      await ref.read(ticketsRepositoryProvider).assigner(ticket.id, agent.id);
       ref.invalidate(ticketDetailProvider(ticket.id));
       ref.read(ticketsControllerProvider.notifier).rafraichir();
       if (mounted) {
@@ -359,28 +343,38 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(ticketDetailProvider(widget.ticketId));
+    final detail = detailAsync.value;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Détail de la demande'),
+        title: Text(AppStrings.detailDemande),
         actions: [
           IconButton(
             tooltip: 'Actualiser',
             onPressed: _rafraichir,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(AppIcons.reessayer),
           ),
         ],
       ),
       body: detailAsync.when(
-        loading: () => const LoadingView(
+        loading: () => const AppLoadingState(
           message: 'Chargement de la demande…',
+          itemCount: 4,
         ),
-        error: (erreur, stack) => ErrorView(
+        error: (erreur, stack) => AppErrorState(
           message: _messageErreur(erreur),
           onRetry: _rafraichir,
         ),
         data: (detail) => _construireDetail(detail),
       ),
+      bottomNavigationBar: detail == null || detail.ticket.estLectureSeule
+          ? null
+          : _FormulaireCommentaire(
+              controller: _commentaireController,
+              envoiEnCours: _envoiEnCours,
+              erreur: _erreurCommentaire,
+              onEnvoyer: _envoyerCommentaire,
+            ),
     );
   }
 
@@ -395,21 +389,29 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
         utilisateur != null && _peutAssigner(ticket, utilisateur);
 
     return RefreshIndicator(
+      color: AppColors.primary,
       onRefresh: _rafraichir,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.md,
+          AppSpacing.xl,
+          AppSpacing.xxl,
+        ),
         children: [
           _EnteteTicket(ticket: ticket),
+          const SizedBox(height: AppSpacing.md),
+          _ProgressionTicket(statut: ticket.statut),
           if (ticket.estLectureSeule) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             _BandeauLectureSeule(ticket: ticket),
           ],
           if (peutModifier || peutChangerStatut || peutAssigner) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             _SectionCarte(
               titre: 'Actions',
-              icone: Icons.play_circle_outline_rounded,
+              icone: AppIcons.outils,
               child: _ActionsTicket(
                 peutModifier: peutModifier,
                 peutChangerStatut: peutChangerStatut,
@@ -424,7 +426,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           _SectionCarte(
             titre: 'Description',
             icone: Icons.notes_rounded,
@@ -433,9 +435,9 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           _SectionPersonnes(ticket: ticket),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           _SectionCarte(
             titre: 'Historique',
             icone: Icons.timeline_rounded,
@@ -443,9 +445,11 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                 ? const _TexteSecondaire('Aucun historique.')
                 : Column(
                     children: [
-                      for (var index = 0;
-                          index < detail.historique.length;
-                          index++)
+                      for (
+                        var index = 0;
+                        index < detail.historique.length;
+                        index++
+                      )
                         _HistoriqueItem(
                           historique: detail.historique[index],
                           dernier: index == detail.historique.length - 1,
@@ -453,14 +457,12 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                     ],
                   ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           _SectionCarte(
             titre: 'Commentaires',
             icone: Icons.chat_bubble_outline_rounded,
             child: detail.commentaires.isEmpty
-                ? const _TexteSecondaire(
-                    'Aucun commentaire pour le moment.',
-                  )
+                ? const _TexteSecondaire('Aucun commentaire pour le moment.')
                 : Column(
                     children: [
                       for (final commentaire in detail.commentaires)
@@ -468,15 +470,6 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                     ],
                   ),
           ),
-          if (!ticket.estLectureSeule) ...[
-            const SizedBox(height: 16),
-            _FormulaireCommentaire(
-              controller: _commentaireController,
-              envoiEnCours: _envoiEnCours,
-              erreur: _erreurCommentaire,
-              onEnvoyer: _envoyerCommentaire,
-            ),
-          ],
         ],
       ),
     );
@@ -499,63 +492,147 @@ class _EnteteTicket extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              ticket.reference,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w800,
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            ticket.reference,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: AppColors.primary,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(ticket.titre, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              StatusChip(statut: ticket.statut, compact: false),
+              PriorityChip(priorite: ticket.priorite, compact: false),
+              AppChip(
+                label: ticket.categorie.nom,
+                icon: AppIcons.autre,
+                compact: false,
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              ticket.titre,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
+              AppChip(
+                label: ticket.anneeAcademique.libelle,
+                icon: Icons.calendar_month_outlined,
+                compact: false,
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                StatusChip(statut: ticket.statut),
-                PriorityChip(priorite: ticket.priorite),
-                Chip(
-                  label: Text(ticket.categorie.nom),
-                  visualDensity: VisualDensity.compact,
-                ),
-                Chip(
-                  label: Text(ticket.anneeAcademique.libelle),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  Icons.calendar_today_outlined,
-                  size: 15,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  DateFormatters.dateHeure(ticket.dateCreation),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 15,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                DateFormatters.dateHeure(ticket.dateCreation),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressionTicket extends StatelessWidget {
+  const _ProgressionTicket({required this.statut});
+
+  final StatutTicket statut;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final indexActuel = StatutTicket.values.indexOf(statut);
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      shadow: false,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var index = 0; index < StatutTicket.values.length; index++)
+            Expanded(
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      if (index > 0)
+                        Expanded(
+                          child: Container(
+                            height: 2,
+                            color: index <= indexActuel
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                        ),
+                      Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: index <= indexActuel
+                              ? AppColors.primary
+                              : AppColors.surfaceMuted,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: index <= indexActuel
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Icon(
+                          AppIcons.statut(StatutTicket.values[index]),
+                          size: 14,
+                          color: index <= indexActuel
+                              ? AppColors.textOnPrimary
+                              : AppColors.textTertiary,
+                        ),
+                      ),
+                      if (index < StatutTicket.values.length - 1)
+                        Expanded(
+                          child: Container(
+                            height: 2,
+                            color: index < indexActuel
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    StatutTicket.values[index].label,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: index <= indexActuel
+                          ? AppColors.primary
+                          : AppColors.textTertiary,
+                      fontWeight: index == indexActuel
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -568,30 +645,30 @@ class _BandeauLectureSeule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final message = ticket.archive
         ? 'Lecture seule — cette demande est archivée.'
         : 'Lecture seule — cette demande est clôturée.';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          Icon(
+          const Icon(
             Icons.lock_outline_rounded,
-            color: theme.colorScheme.onTertiaryContainer,
+            color: AppColors.textSecondary,
+            size: 20,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onTertiaryContainer,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
           ),
         ],
@@ -615,28 +692,20 @@ class _SectionCarte extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icone, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  titre,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            child,
-          ],
-        ),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppIconBadge(icon: icone, size: 30, iconSize: 16),
+              const SizedBox(width: AppSpacing.sm),
+              Text(titre, style: theme.textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          child,
+        ],
       ),
     );
   }
@@ -654,11 +723,8 @@ class _SectionPersonnes extends StatelessWidget {
       icone: Icons.people_outline_rounded,
       child: Column(
         children: [
-          _LignePersonne(
-            libelle: 'Créateur',
-            personne: ticket.createur,
-          ),
-          const Divider(height: 20),
+          _LignePersonne(libelle: 'Créateur', personne: ticket.createur),
+          const Divider(height: AppSpacing.xl),
           _LignePersonne(
             libelle: 'Agent assigné',
             personne: ticket.agentAssigne,
@@ -670,10 +736,7 @@ class _SectionPersonnes extends StatelessWidget {
 }
 
 class _LignePersonne extends StatelessWidget {
-  const _LignePersonne({
-    required this.libelle,
-    required this.personne,
-  });
+  const _LignePersonne({required this.libelle, required this.personne});
 
   final String libelle;
   final UtilisateurResume? personne;
@@ -682,31 +745,19 @@ class _LignePersonne extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final nom = personne?.nom ?? 'Non assigné';
-    final initiales = personne?.initiales ?? '—';
 
     return Row(
       children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          child: Text(
-            initiales,
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
+        if (personne != null)
+          AppAvatar(name: personne!.nom, radius: 18)
+        else
+          AppAvatar(name: '—', radius: 18),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                libelle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              Text(libelle, style: theme.textTheme.bodySmall),
               Text(
                 nom,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -722,10 +773,7 @@ class _LignePersonne extends StatelessWidget {
 }
 
 class _HistoriqueItem extends StatelessWidget {
-  const _HistoriqueItem({
-    required this.historique,
-    required this.dernier,
-  });
+  const _HistoriqueItem({required this.historique, required this.dernier});
 
   final HistoriqueStatut historique;
   final bool dernier;
@@ -737,7 +785,7 @@ class _HistoriqueItem extends StatelessWidget {
     final libelle = historique.ancienStatut == null
         ? 'Création — ${historique.nouveauStatut.label}'
         : '${historique.ancienStatut!.label} → '
-            '${historique.nouveauStatut.label}';
+              '${historique.nouveauStatut.label}';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -745,26 +793,29 @@ class _HistoriqueItem extends StatelessWidget {
         Column(
           children: [
             Container(
-              width: 12,
-              height: 12,
-              margin: const EdgeInsets.only(top: 4),
+              width: 22,
+              height: 22,
+              margin: const EdgeInsets.only(top: 2),
               decoration: BoxDecoration(
-                color: couleur,
+                color: couleur.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
+                border: Border.all(color: couleur.withValues(alpha: 0.3)),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                AppIcons.statut(historique.nouveauStatut),
+                size: 12,
+                color: couleur,
               ),
             ),
             if (!dernier)
-              Container(
-                width: 2,
-                height: 44,
-                color: theme.colorScheme.outlineVariant,
-              ),
+              Container(width: 2, height: 38, color: AppColors.border),
           ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Padding(
-            padding: EdgeInsets.only(bottom: dernier ? 0 : 16),
+            padding: EdgeInsets.only(bottom: dernier ? 0 : AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -778,9 +829,7 @@ class _HistoriqueItem extends StatelessWidget {
                 Text(
                   '${DateFormatters.dateHeure(historique.dateChangement)} · '
                   '${historique.auteur.nom}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
@@ -808,43 +857,69 @@ class _FormulaireCommentaire extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return _SectionCarte(
-      titre: 'Ajouter un commentaire',
-      icone: Icons.edit_note_rounded,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: controller,
-            minLines: 1,
-            maxLines: 4,
-            maxLength: 2000,
-            textInputAction: TextInputAction.newline,
-            decoration: const InputDecoration(
-              hintText: 'Votre message…',
-            ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.sm,
+            AppSpacing.xl,
+            AppSpacing.sm,
           ),
-          if (erreur != null) ...[
-            Text(
-              erreur!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Ajouter un commentaire',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          FilledButton.icon(
-            onPressed: envoiEnCours ? null : onEnvoyer,
-            icon: envoiEnCours
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.2),
-                  )
-                : const Icon(Icons.send_rounded),
-            label: Text(envoiEnCours ? 'Envoi…' : 'Envoyer'),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: 2000,
+                      textInputAction: TextInputAction.newline,
+                      decoration: const InputDecoration(
+                        hintText: 'Votre message…',
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  AppButton(
+                    label: 'Envoyer',
+                    icon: AppIcons.envoyer,
+                    expand: false,
+                    loading: envoiEnCours,
+                    onPressed: envoiEnCours ? null : onEnvoyer,
+                  ),
+                ],
+              ),
+              if (erreur != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  erreur!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -871,28 +946,34 @@ class _ActionsTicket extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (peutModifier)
-          OutlinedButton.icon(
-            onPressed: enCours ? null : onModifier,
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Modifier'),
-          ),
         if (peutChangerStatut)
-          FilledButton.tonalIcon(
+          AppButton(
+            label: 'Changer le statut',
+            icon: Icons.swap_horiz_rounded,
             onPressed: enCours ? null : onStatut,
-            icon: const Icon(Icons.swap_horiz_rounded),
-            label: const Text('Changer le statut'),
           ),
-        if (peutAssigner)
-          FilledButton.tonalIcon(
+        if (peutModifier) ...[
+          if (peutChangerStatut) const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: AppStrings.modifier,
+            icon: AppIcons.modifier,
+            variant: AppButtonVariant.secondary,
+            onPressed: enCours ? null : onModifier,
+          ),
+        ],
+        if (peutAssigner) ...[
+          if (peutChangerStatut || peutModifier)
+            const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: 'Assigner',
+            icon: Icons.person_add_alt_1_rounded,
+            variant: AppButtonVariant.secondary,
             onPressed: enCours ? null : onAssigner,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('Assigner'),
           ),
+        ],
       ],
     );
   }
@@ -905,13 +986,10 @@ class _TexteSecondaire extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Text(
       texte,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: AppColors.textSecondary),
     );
   }
 }

@@ -6,20 +6,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/enums.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/strings.dart';
 import '../../../core/utils/validators.dart';
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/tickets_providers.dart';
 import '../data/ticket_resume.dart';
 import '../data/ticket_suggestion.dart';
 
 class TicketFormScreen extends ConsumerStatefulWidget {
-  const TicketFormScreen({
-    super.key,
-    this.ticketId,
-    this.ticketInitial,
-  });
+  const TicketFormScreen({super.key, this.ticketId, this.ticketInitial});
 
   final int? ticketId;
   final TicketResume? ticketInitial;
@@ -166,9 +169,7 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
       _suggestion = null;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Suggestion appliquée.')),
-    );
+    AppSnackBar.success(context, 'Suggestion appliquée.');
   }
 
   Future<void> _soumettre() async {
@@ -210,9 +211,7 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
         if (!mounted) {
           return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Demande modifiée.')),
-        );
+        AppSnackBar.success(context, 'Demande modifiée.');
         context.pop();
       } else {
         await repository.creer(
@@ -227,9 +226,7 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
         if (!mounted) {
           return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Demande créée.')),
-        );
+        AppSnackBar.success(context, 'Demande créée.');
         context.go(_listePath());
       }
     } on ApiException catch (erreur) {
@@ -267,15 +264,19 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (_chargementInitial) {
-      return const Scaffold(
-        body: LoadingView(message: 'Chargement de la demande…'),
+      return Scaffold(
+        appBar: AppBar(title: const Text('Modifier la demande')),
+        body: const AppLoadingState(
+          message: 'Chargement de la demande…',
+          itemCount: 4,
+        ),
       );
     }
 
     if (_erreurChargement != null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Modifier la demande')),
-        body: ErrorView(
+        body: AppErrorState(
           message: _erreurChargement!,
           onRetry: _chargerTicket,
         ),
@@ -284,12 +285,15 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
 
     if (!_initialise) {
       return const Scaffold(
-        body: LoadingView(message: 'Chargement…'),
+        body: AppLoadingState(message: AppStrings.chargement, itemCount: 3),
       );
     }
 
     final theme = Theme.of(context);
     final categoriesAsync = ref.watch(categoriesProvider);
+    final boutonLabel = widget.estModification
+        ? 'Enregistrer les modifications'
+        : 'Créer la demande';
 
     return Scaffold(
       appBar: AppBar(
@@ -299,181 +303,279 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            Text(
-              widget.estModification
-                  ? 'Mettez à jour les informations de votre demande.'
-                  : 'Décrivez votre problème, nous vous aiderons à le résoudre.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              key: const Key('ticket-titre'),
-              controller: _titreController,
-              textInputAction: TextInputAction.next,
-              maxLength: 100,
-              validator: (valeur) =>
-                  _erreursServeur['titre'] ?? Validators.titreTicket(valeur),
-              decoration: const InputDecoration(
-                labelText: 'Titre *',
-                hintText: 'Ex. Wifi indisponible en salle B12',
-                prefixIcon: Icon(Icons.title_rounded),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              key: const Key('ticket-description'),
-              controller: _descriptionController,
-              minLines: 5,
-              maxLines: 9,
-              maxLength: 4000,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              onChanged: _programmerSuggestion,
-              validator: (valeur) =>
-                  _erreursServeur['description'] ??
-                  Validators.descriptionTicket(valeur),
-              decoration: const InputDecoration(
-                labelText: 'Description *',
-                hintText: 'Décrivez le problème, le lieu et les symptômes…',
-                alignLabelWithHint: true,
-              ),
-            ),
-            if (_suggestionEnCours) ...[
-              const SizedBox(height: 4),
-              const LinearProgressIndicator(),
-              const SizedBox(height: 8),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            120,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Text(
-                'Analyse de la description pour une suggestion…',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                widget.estModification
+                    ? 'Mettez à jour les informations de votre demande.'
+                    : 'Décrivez votre problème, nous vous aiderons à le résoudre.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
                 ),
               ),
-            ],
-            if (_suggestion != null) ...[
-              const SizedBox(height: 12),
-              _SuggestionCard(
-                suggestion: _suggestion!,
-                onAppliquer: () => _appliquerSuggestion(_suggestion!),
-              ),
-            ],
-            const SizedBox(height: 20),
-            categoriesAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: LinearProgressIndicator(),
-              ),
-              error: (error, stack) => Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Impossible de charger les catégories.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
+              const SizedBox(height: AppSpacing.lg),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _EnTeteSection(
+                      titre: 'Informations',
+                      icone: Icons.edit_note_rounded,
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () => ref.invalidate(categoriesProvider),
-                    child: const Text('Réessayer'),
-                  ),
-                ],
-              ),
-              data: (categories) {
-                final valeur = categories.any(
-                  (categorie) => categorie.id == _categorieId,
-                )
-                    ? _categorieId
-                    : null;
-
-                return DropdownButtonFormField<int>(
-                  key: ValueKey('categorie-$valeur-${categories.length}'),
-                  initialValue: valeur,
-                  isExpanded: true,
-                  validator: (selection) {
-                    final serveur = _erreursServeur['categorieId'];
-                    if (serveur != null) {
-                      return serveur;
-                    }
-                    if (selection == null) {
-                      return 'La catégorie est obligatoire.';
-                    }
-                    return null;
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'Catégorie *',
-                    prefixIcon: Icon(Icons.category_outlined),
-                  ),
-                  items: [
-                    for (final categorie in categories)
-                      DropdownMenuItem<int>(
-                        value: categorie.id,
-                        child: Text(categorie.nom),
-                      ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppTextField(
+                      fieldKey: const Key('ticket-titre'),
+                      controller: _titreController,
+                      label: 'Titre *',
+                      hint: 'Ex. Wifi indisponible en salle B12',
+                      prefixIcon: Icons.title_rounded,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.sentences,
+                      maxLength: 100,
+                      helper: 'Entre 5 et 100 caractères.',
+                      validator: (valeur) =>
+                          _erreursServeur['titre'] ??
+                          Validators.titreTicket(valeur),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      fieldKey: const Key('ticket-description'),
+                      controller: _descriptionController,
+                      label: 'Description *',
+                      hint: 'Décrivez le problème, le lieu et les symptômes…',
+                      minLines: 5,
+                      maxLines: 9,
+                      maxLength: 4000,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: _programmerSuggestion,
+                      helper:
+                          'Plus la description est précise, mieux nous '
+                          'pourrons vous aider.',
+                      validator: (valeur) =>
+                          _erreursServeur['description'] ??
+                          Validators.descriptionTicket(valeur),
+                    ),
                   ],
-                  onChanged: (valeur) {
-                    setState(() => _categorieId = valeur);
-                  },
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<Priorite>(
-              key: ValueKey('priorite-$_priorite'),
-              initialValue: _priorite,
-              isExpanded: true,
-              validator: (valeur) =>
-                  _erreursServeur['priorite'] ??
-                  (valeur == null ? 'La priorité est obligatoire.' : null),
-              decoration: const InputDecoration(
-                labelText: 'Priorité *',
-                prefixIcon: Icon(Icons.flag_outlined),
+                ),
               ),
-              items: [
-                for (final priorite in Priorite.values)
-                  DropdownMenuItem<Priorite>(
-                    value: priorite,
-                    child: Text(priorite.label),
+              if (_suggestionEnCours) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppCard(
+                  shadow: false,
+                  color: AppColors.surfaceMuted,
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          'Analyse de la description pour une suggestion…',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
               ],
-              onChanged: (valeur) {
-                if (valeur != null) {
-                  setState(() => _priorite = valeur);
-                }
-              },
-            ),
-            if (_erreurServeur != null) ...[
-              const SizedBox(height: 16),
-              _BandeauErreur(message: _erreurServeur!),
-            ],
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              key: const Key('ticket-submit'),
-              onPressed: _envoiEnCours ? null : _soumettre,
-              icon: _envoiEnCours
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
-                    )
-                  : Icon(
-                      widget.estModification
-                          ? Icons.save_outlined
-                          : Icons.send_rounded,
+              if (_suggestion != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _SuggestionCard(
+                  suggestion: _suggestion!,
+                  onAppliquer: () => _appliquerSuggestion(_suggestion!),
+                  onIgnorer: () => setState(() => _suggestion = null),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _EnTeteSection(
+                      titre: 'Classement',
+                      icone: Icons.tune_rounded,
                     ),
-              label: Text(
-                _envoiEnCours
-                    ? 'Enregistrement…'
-                    : widget.estModification
-                        ? 'Enregistrer les modifications'
-                        : 'Créer la demande',
+                    const SizedBox(height: AppSpacing.md),
+                    categoriesAsync.when(
+                      loading: () => AppShimmer(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            AppSkeletonLine(width: 100, height: 12),
+                            SizedBox(height: AppSpacing.sm),
+                            AppSkeletonBox(height: 52, radius: AppRadii.md),
+                          ],
+                        ),
+                      ),
+                      error: (error, stack) => Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Impossible de charger les catégories.',
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => ref.invalidate(categoriesProvider),
+                            child: const Text(AppStrings.reessayer),
+                          ),
+                        ],
+                      ),
+                      data: (categories) {
+                        final valeur =
+                            categories.any(
+                              (categorie) => categorie.id == _categorieId,
+                            )
+                            ? _categorieId
+                            : null;
+
+                        return DropdownButtonFormField<int>(
+                          key: ValueKey(
+                            'categorie-$valeur-${categories.length}',
+                          ),
+                          initialValue: valeur,
+                          isExpanded: true,
+                          validator: (selection) {
+                            final serveur = _erreursServeur['categorieId'];
+                            if (serveur != null) {
+                              return serveur;
+                            }
+                            if (selection == null) {
+                              return 'La catégorie est obligatoire.';
+                            }
+                            return null;
+                          },
+                          decoration: const InputDecoration(
+                            labelText: 'Catégorie *',
+                            prefixIcon: Icon(Icons.category_outlined),
+                          ),
+                          items: [
+                            for (final categorie in categories)
+                              DropdownMenuItem<int>(
+                                value: categorie.id,
+                                child: Text(categorie.nom),
+                              ),
+                          ],
+                          onChanged: (valeur) {
+                            setState(() => _categorieId = valeur);
+                          },
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    DropdownButtonFormField<Priorite>(
+                      key: ValueKey('priorite-$_priorite'),
+                      initialValue: _priorite,
+                      isExpanded: true,
+                      validator: (valeur) =>
+                          _erreursServeur['priorite'] ??
+                          (valeur == null
+                              ? 'La priorité est obligatoire.'
+                              : null),
+                      decoration: const InputDecoration(
+                        labelText: 'Priorité *',
+                        prefixIcon: Icon(Icons.flag_outlined),
+                      ),
+                      items: [
+                        for (final priorite in Priorite.values)
+                          DropdownMenuItem<Priorite>(
+                            value: priorite,
+                            child: Text(priorite.label),
+                          ),
+                      ],
+                      onChanged: (valeur) {
+                        if (valeur != null) {
+                          setState(() => _priorite = valeur);
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              if (_erreurServeur != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _BandeauErreur(message: _erreurServeur!),
+              ],
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: _BarreSoumission(
+        label: boutonLabel,
+        loading: _envoiEnCours,
+        estModification: widget.estModification,
+        onPressed: _envoiEnCours ? null : _soumettre,
+      ),
+    );
+  }
+}
+
+class _EnTeteSection extends StatelessWidget {
+  const _EnTeteSection({required this.titre, required this.icone});
+
+  final String titre;
+  final IconData icone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        AppIconBadge(icon: icone, size: 30, iconSize: 16),
+        const SizedBox(width: AppSpacing.sm),
+        Text(titre, style: Theme.of(context).textTheme.titleMedium),
+      ],
+    );
+  }
+}
+
+class _BarreSoumission extends StatelessWidget {
+  const _BarreSoumission({
+    required this.label,
+    required this.loading,
+    required this.estModification,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool loading;
+  final bool estModification;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.sm,
+            AppSpacing.xl,
+            AppSpacing.sm,
+          ),
+          child: AppButton(
+            key: const Key('ticket-submit'),
+            label: label,
+            icon: estModification ? AppIcons.confirmation : AppIcons.envoyer,
+            loading: loading,
+            onPressed: onPressed,
+          ),
         ),
       ),
     );
@@ -484,58 +586,70 @@ class _SuggestionCard extends StatelessWidget {
   const _SuggestionCard({
     required this.suggestion,
     required this.onAppliquer,
+    required this.onIgnorer,
   });
 
   final TicketSuggestion suggestion;
   final VoidCallback onAppliquer;
+  final VoidCallback onIgnorer;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    return AppCard(
+      color: AppColors.accentSoft,
+      borderColor: AppColors.accent.withValues(alpha: 0.35),
+      shadow: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.auto_awesome_rounded,
-                color: theme.colorScheme.onSecondaryContainer,
+              const AppIconBadge(
+                icon: Icons.auto_awesome_rounded,
+                background: AppColors.accent,
+                foreground: Color(0xFF2B2205),
+                size: 30,
+                iconSize: 16,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   'Suggestion intelligente',
                   style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.onSecondaryContainer,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.accentForeground,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             'Catégorie : ${suggestion.categorie} · '
             'Priorité : ${suggestion.priorite.label}',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSecondaryContainer,
+              color: AppColors.accentForeground,
             ),
           ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.tonalIcon(
-              onPressed: onAppliquer,
-              icon: const Icon(Icons.check_rounded),
-              label: const Text('Appliquer'),
-            ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              AppButton(
+                label: AppStrings.ignorer,
+                variant: AppButtonVariant.ghost,
+                expand: false,
+                onPressed: onIgnorer,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              AppButton(
+                label: AppStrings.appliquer,
+                icon: AppIcons.confirmation,
+                expand: false,
+                onPressed: onAppliquer,
+              ),
+            ],
           ),
         ],
       ),
@@ -550,27 +664,24 @@ class _BandeauErreur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.dangerSoft,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: theme.colorScheme.onErrorContainer,
-          ),
-          const SizedBox(width: 10),
+          const Icon(AppIcons.erreur, size: 20, color: AppColors.danger),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

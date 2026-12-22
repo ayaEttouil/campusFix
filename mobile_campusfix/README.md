@@ -36,7 +36,7 @@ Elle consomme l'API REST Spring Boot CampusFix.
 | Package | Version | Usage |
 |---|---|---|
 | `material_ui` | 1.11.1 | Widgets Material 3 officiels Flutter |
-| `cupertino_icons` | 2.0.0 | Icônes Cupertino utilisées par certains composants |
+| `cupertino_icons` | 2.0.0 | Icônes Cupertino disponibles pour les composants iOS |
 | `flutter_riverpod` | 3.5.0 | Gestion d'état |
 | `go_router` | 18.1.4 | Navigation et gardes de rôle |
 | `dio` | 5.11.1 | Client HTTP et intercepteurs |
@@ -48,6 +48,27 @@ Elle consomme l'API REST Spring Boot CampusFix.
 
 > Flutter 3.50 déprécie `package:flutter/material.dart` au profit du package
 > officiel `material_ui`. Le projet utilise donc `material_ui` partout.
+
+## Design system — étape 1
+
+La refonte visuelle suit une identité universitaire contemporaine, en **thème
+clair uniquement** :
+
+- bleu universitaire `#1B3A8A`, accent doré `#C9A227`, fond `#F5F7FA` ;
+- police **Inter** embarquée (`assets/fonts`, licence OFL incluse) ;
+- jetons centralisés dans `lib/core/theme/` : couleurs, typographie, espacements,
+  rayons, ombres, durées, icônes et transitions ;
+- thème Material 3 sans ombres dures, cartes blanches à 16 px, champs et boutons
+  arrondis, navigation translucide ;
+- composants de base dans `lib/core/widgets/` : cartes, boutons, champs,
+  pastilles de statut/priorité, avatars, listes groupées, squelettes shimmer,
+  états vide/erreur, illustrations dessinées, dialogues, feuilles et snackbars ;
+- aperçu visuel : `docs/screenshots/design-system-01.png` à
+  `design-system-06.png`.
+
+Tous les écrans métier — connexion, listes, détail, formulaires, tableaux de
+bord, rapports, administration et profil — utilisent désormais ce socle. Les
+captures complètes sont dans `docs/screenshots/refonte/`.
 
 ## Fonctionnalités
 
@@ -300,7 +321,7 @@ flutter analyze
 flutter test
 ```
 
-**91 tests passent actuellement.** Ils couvrent les modèles JSON, les erreurs
+**93 tests passent actuellement.** Ils couvrent les modèles JSON, les erreurs
 API, les validateurs, les dates, l'authentification, les transitions, la
 pagination, les formulaires, le tableau de bord et les écrans principaux.
 

@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_illustration.dart';
+import '../../../core/widgets/app_states.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/dashboard_providers.dart';
 import '../data/statistiques_globales.dart';
@@ -17,30 +19,66 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final utilisateur = ref.watch(currentUserProvider);
     final statistiquesAsync = ref.watch(statistiquesDashboardProvider);
-    final titre = utilisateur?.isAgent == true
-        ? 'Mon tableau de bord'
-        : 'Tableau de bord';
+    final estAgent = utilisateur?.isAgent ?? false;
+    final titre = estAgent ? 'Mon tableau de bord' : 'Tableau de bord';
 
     return Scaffold(
-      appBar: AppBar(title: Text(titre)),
-      body: statistiquesAsync.when(
-        loading: () => const LoadingView(
-          message: 'Chargement des statistiques…',
-        ),
-        error: (erreur, stack) => ErrorView(
-          message: erreur is ApiException
-              ? erreur.message
-              : 'Impossible de charger les statistiques.',
-          onRetry: () => ref.invalidate(statistiquesDashboardProvider),
-        ),
-        data: (statistiques) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(statistiquesDashboardProvider);
-          },
-          child: _ContenuDashboard(
-            statistiques: statistiques,
-            estAgent: utilisateur?.isAgent ?? false,
-          ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titre, style: Theme.of(context).textTheme.displaySmall),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    estAgent
+                        ? 'Indicateurs calculés à partir de vos demandes visibles.'
+                        : 'Vue d’ensemble du dépannage sur le campus.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: statistiquesAsync.when(
+                loading: () => const AppLoadingState(
+                  message: 'Chargement des statistiques…',
+                  itemCount: 4,
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.sm,
+                    AppSpacing.xl,
+                    AppSpacing.xxl,
+                  ),
+                ),
+                error: (erreur, stack) => AppErrorState(
+                  message: erreur is ApiException
+                      ? erreur.message
+                      : 'Impossible de charger les statistiques.',
+                  onRetry: () => ref.invalidate(statistiquesDashboardProvider),
+                ),
+                data: (statistiques) => RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: () async {
+                    ref.invalidate(statistiquesDashboardProvider);
+                  },
+                  child: _ContenuDashboard(
+                    statistiques: statistiques,
+                    estAgent: estAgent,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -48,112 +86,115 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 class _ContenuDashboard extends StatelessWidget {
-  const _ContenuDashboard({
-    required this.statistiques,
-    required this.estAgent,
-  });
+  const _ContenuDashboard({required this.statistiques, required this.estAgent});
 
   final StatistiquesGlobales statistiques;
   final bool estAgent;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ListView(
+    return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-      children: [
-        if (estAgent)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Indicateurs calculés à partir de vos demandes visibles.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.sm,
+        AppSpacing.xl,
+        AppSpacing.xxl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppSpacing.md,
+            crossAxisSpacing: AppSpacing.md,
+            childAspectRatio: 1.65,
+            children: [
+              _CarteMetrique(
+                libelle: 'Total',
+                valeur: statistiques.totalTickets.toString(),
+                icone: Icons.confirmation_number_outlined,
+                couleur: AppColors.primary,
               ),
-            ),
+              _CarteMetrique(
+                libelle: 'Non clôturés',
+                valeur: statistiques.ticketsNonClotures.toString(),
+                icone: Icons.pending_actions_outlined,
+                couleur: AppColors.statutEnCours,
+              ),
+              _CarteMetrique(
+                libelle: 'Clôturés',
+                valeur: statistiques.ticketsClotures.toString(),
+                icone: AppIcons.statutCloturee,
+                couleur: AppColors.statutCloturee,
+              ),
+              _CarteMetrique(
+                libelle: 'Archivés',
+                valeur: statistiques.ticketsArchives.toString(),
+                icone: Icons.inventory_2_outlined,
+                couleur: AppColors.textSecondary,
+              ),
+            ],
           ),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.75,
-          children: [
-            _CarteMetrique(
-              libelle: 'Total',
-              valeur: statistiques.totalTickets.toString(),
-              icone: Icons.confirmation_number_outlined,
-              couleur: theme.colorScheme.primary,
-            ),
-            _CarteMetrique(
-              libelle: 'Non clôturés',
-              valeur: statistiques.ticketsNonClotures.toString(),
-              icone: Icons.pending_actions_outlined,
-              couleur: AppColors.statutEnCours,
-            ),
-            _CarteMetrique(
-              libelle: 'Clôturés',
-              valeur: statistiques.ticketsClotures.toString(),
-              icone: Icons.task_alt_rounded,
-              couleur: AppColors.statutCloturee,
-            ),
-            _CarteMetrique(
-              libelle: 'Archivés',
-              valeur: statistiques.ticketsArchives.toString(),
-              icone: Icons.inventory_2_outlined,
-              couleur: theme.colorScheme.outline,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+          const SizedBox(height: AppSpacing.md),
+          AppCard(
             child: Row(
               children: [
-                Icon(
-                  Icons.timer_outlined,
-                  color: theme.colorScheme.primary,
+                const AppIconBadge(
+                  icon: Icons.timer_outlined,
+                  background: AppColors.primarySoft,
+                  foreground: AppColors.primary,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
                     'Délai moyen de résolution',
-                    style: theme.textTheme.bodyMedium,
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
                 Text(
                   '${statistiques.delaiMoyenResolutionHeures.toStringAsFixed(1)} h',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(color: AppColors.primary),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        _CarteGraphique(
-          titre: 'Demandes par statut',
-          child: SizedBox(
-            height: 230,
-            child: _GraphiqueStatuts(statistiques: statistiques),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _CarteGraphique(
-          titre: 'Demandes par priorité',
-          child: _GraphiquePriorites(statistiques: statistiques),
-        ),
-        const SizedBox(height: 16),
-        _CarteGraphique(
-          titre: 'Demandes par catégorie',
-          child: _RepartitionCategories(statistiques: statistiques),
-        ),
-      ],
+          if (statistiques.totalTickets == 0) ...[
+            const SizedBox(height: AppSpacing.xxl),
+            const AppEmptyState(
+              title: 'Aucune donnée',
+              message: 'Les statistiques apparaîtront dès la première demande.',
+              illustration: AppIllustrationType.empty,
+              compact: true,
+            ),
+          ] else ...[
+            const SizedBox(height: AppSpacing.lg),
+            _CarteGraphique(
+              titre: 'Demandes par statut',
+              sousTitre: 'Répartition actuelle des demandes.',
+              child: SizedBox(
+                height: 230,
+                child: _GraphiqueStatuts(statistiques: statistiques),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _CarteGraphique(
+              titre: 'Demandes par priorité',
+              sousTitre: 'Niveau d’urgence des demandes.',
+              child: _GraphiquePriorites(statistiques: statistiques),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _CarteGraphique(
+              titre: 'Demandes par catégorie',
+              sousTitre: 'Répartition par type de dépannage.',
+              child: _RepartitionCategories(statistiques: statistiques),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -175,65 +216,63 @@ class _CarteMetrique extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Icon(icone, size: 20, color: couleur),
-                const Spacer(),
-                Text(
-                  valeur,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: couleur,
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              libelle,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              AppIconBadge(
+                icon: icone,
+                size: 30,
+                iconSize: 16,
+                background: couleur.withValues(alpha: 0.12),
+                foreground: couleur,
               ),
-            ),
-          ],
-        ),
+              const Spacer(),
+              Text(
+                valeur,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: couleur,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          Text(libelle, style: theme.textTheme.bodySmall),
+        ],
       ),
     );
   }
 }
 
 class _CarteGraphique extends StatelessWidget {
-  const _CarteGraphique({required this.titre, required this.child});
+  const _CarteGraphique({
+    required this.titre,
+    required this.sousTitre,
+    required this.child,
+  });
 
   final String titre;
+  final String sousTitre;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              titre,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 16),
-            child,
-          ],
-        ),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titre, style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text(sousTitre, style: theme.textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.lg),
+          child,
+        ],
       ),
     );
   }
@@ -266,15 +305,39 @@ class _GraphiqueStatuts extends StatelessWidget {
                 BarChartRodData(
                   toY: valeurs[index].nombre.toDouble(),
                   color: AppColors.statut(valeurs[index].statut),
-                  width: 24,
-                  borderRadius: BorderRadius.circular(5),
+                  width: 22,
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ],
             ),
         ],
-        gridData: const FlGridData(show: true, drawVerticalLine: false),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (value) => FlLine(
+            color: AppColors.border,
+            strokeWidth: 1,
+            dashArray: const [4, 4],
+          ),
+        ),
         borderData: FlBorderData(show: false),
-        barTouchData: BarTouchData(enabled: true),
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => AppColors.textPrimary,
+            getTooltipItem: (group, groupIndex, rod, rodIndex) {
+              final statut = valeurs[group.x].statut.label;
+              return BarTooltipItem(
+                '$statut\n${rod.toY.toInt()}',
+                const TextStyle(
+                  color: AppColors.surface,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              );
+            },
+          ),
+        ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(
             sideTitles: SideTitles(showTitles: false),
@@ -285,14 +348,14 @@ class _GraphiqueStatuts extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 30,
+              reservedSize: 28,
               getTitlesWidget: (value, meta) {
                 if (value != value.roundToDouble()) {
                   return const SizedBox.shrink();
                 }
                 return Text(
                   value.toInt().toString(),
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.labelSmall,
                 );
               },
             ),
@@ -300,18 +363,18 @@ class _GraphiqueStatuts extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 42,
+              reservedSize: 44,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
                 if (index < 0 || index >= valeurs.length) {
                   return const SizedBox.shrink();
                 }
                 return Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
                   child: Text(
                     valeurs[index].statut.label,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
+                    style: theme.textTheme.labelSmall,
                   ),
                 );
               },
@@ -319,6 +382,8 @@ class _GraphiqueStatuts extends StatelessWidget {
           ),
         ),
       ),
+      duration: AppDurations.slow,
+      curve: Curves.easeOutCubic,
     );
   }
 }
@@ -338,17 +403,15 @@ class _GraphiquePriorites extends StatelessWidget {
     if (nonNulles.isEmpty) {
       return Text(
         'Aucune donnée de priorité.',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+        style: theme.textTheme.bodySmall,
       );
     }
 
     return Row(
       children: [
         SizedBox(
-          width: 150,
-          height: 150,
+          width: 148,
+          height: 148,
           child: PieChart(
             PieChartData(
               sectionsSpace: 3,
@@ -358,19 +421,21 @@ class _GraphiquePriorites extends StatelessWidget {
                   PieChartSectionData(
                     value: element.nombre.toDouble(),
                     color: AppColors.priorite(element.priorite),
-                    radius: 46,
+                    radius: 44,
                     title: element.nombre.toString(),
                     titleStyle: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),
               ],
             ),
+            duration: AppDurations.slow,
+            curve: Curves.easeOutCubic,
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,14 +446,14 @@ class _GraphiquePriorites extends StatelessWidget {
                   child: Row(
                     children: [
                       Container(
-                        width: 10,
-                        height: 10,
+                        width: 9,
+                        height: 9,
                         decoration: BoxDecoration(
                           color: AppColors.priorite(element.priorite),
                           shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           element.priorite.label,
@@ -397,9 +462,7 @@ class _GraphiquePriorites extends StatelessWidget {
                       ),
                       Text(
                         element.nombre.toString(),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: theme.textTheme.labelMedium,
                       ),
                     ],
                   ),
@@ -428,9 +491,7 @@ class _RepartitionCategories extends StatelessWidget {
     if (statistiques.parCategorie.isEmpty) {
       return Text(
         'Aucune donnée de catégorie.',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+        style: theme.textTheme.bodySmall,
       );
     }
 
@@ -452,20 +513,17 @@ class _RepartitionCategories extends StatelessWidget {
                     ),
                     Text(
                       element.nombre.toString(),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: theme.textTheme.labelMedium,
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
                   child: LinearProgressIndicator(
                     value: total == 0 ? 0 : element.nombre / total,
                     minHeight: 6,
-                    backgroundColor:
-                        theme.colorScheme.surfaceContainerHighest,
+                    backgroundColor: AppColors.surfaceMuted,
                   ),
                 ),
               ],

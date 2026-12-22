@@ -52,12 +52,6 @@ void main() {
     await tester.pumpWidget(application());
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('ticket-submit')),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ticket-submit')));
     await tester.pumpAndSettle();
 
@@ -88,6 +82,8 @@ void main() {
     expect(find.text('Suggestion intelligente'), findsOneWidget);
     expect(find.text('Appliquer'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Appliquer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Appliquer'));
     await tester.pump();
 

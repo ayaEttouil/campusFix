@@ -15,6 +15,10 @@ class CampusFixApp extends ConsumerWidget {
       title: 'CampusFix',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      themeMode: ThemeMode.light,
+      themeAnimationDuration: Duration.zero,
+      themeAnimationCurve: Curves.linear,
+      scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
     );
   }

@@ -2,6 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/enums.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/strings.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_dialog.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../application/tickets_providers.dart';
 import '../../data/categorie.dart';
 import '../../data/tickets_filtre.dart';
@@ -12,8 +19,7 @@ class TicketsFilterSheet extends ConsumerStatefulWidget {
   final TicketsFiltre filtreInitial;
 
   @override
-  ConsumerState<TicketsFilterSheet> createState() =>
-      _TicketsFilterSheetState();
+  ConsumerState<TicketsFilterSheet> createState() => _TicketsFilterSheetState();
 }
 
 class _TicketsFilterSheetState extends ConsumerState<TicketsFilterSheet> {
@@ -46,165 +52,153 @@ class _TicketsFilterSheetState extends ConsumerState<TicketsFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final categoriesAsync = ref.watch(categoriesProvider);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.viewInsetsOf(context).bottom + 20,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppSheetHeader(
+            title: AppStrings.filtres,
+            subtitle: 'Affinez la liste des demandes.',
+            onClose: () => Navigator.of(context).pop(),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Filtres',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AppGroupLabel('STATUT'),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    _choixStatut(null, 'Tous', AppIcons.demandes),
+                    for (final statut in StatutTicket.values)
+                      _choixStatut(
+                        statut,
+                        statut.label,
+                        AppIcons.statut(statut),
                       ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Fermer',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _TitreSection(texte: 'Statut'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Tous'),
-                    selected: _statut == null,
-                    onSelected: (_) => setState(() => _statut = null),
-                  ),
-                  for (final statut in StatutTicket.values)
-                    ChoiceChip(
-                      label: Text(statut.label),
-                      selected: _statut == statut,
-                      onSelected: (_) => setState(() => _statut = statut),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _TitreSection(texte: 'Priorité'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Toutes'),
-                    selected: _priorite == null,
-                    onSelected: (_) => setState(() => _priorite = null),
-                  ),
-                  for (final priorite in Priorite.values)
-                    ChoiceChip(
-                      label: Text(priorite.label),
-                      selected: _priorite == priorite,
-                      onSelected: (_) => setState(() => _priorite = priorite),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _TitreSection(texte: 'Catégorie'),
-              categoriesAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: LinearProgressIndicator(),
+                  ],
                 ),
-                error: (error, stack) => Row(
+                const AppGroupLabel('PRIORITÉ'),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    _choixPriorite(null, 'Toutes', AppIcons.prioriteMoyenne),
+                    for (final priorite in Priorite.values)
+                      _choixPriorite(
+                        priorite,
+                        priorite.label,
+                        AppIcons.priorite(priorite),
+                      ),
+                  ],
+                ),
+                const AppGroupLabel('CATÉGORIE'),
+                categoriesAsync.when(
+                  loading: () => AppShimmer(
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: const [
+                        AppSkeletonBox(
+                          width: 80,
+                          height: 32,
+                          radius: AppRadii.pill,
+                        ),
+                        AppSkeletonBox(
+                          width: 96,
+                          height: 32,
+                          radius: AppRadii.pill,
+                        ),
+                        AppSkeletonBox(
+                          width: 74,
+                          height: 32,
+                          radius: AppRadii.pill,
+                        ),
+                      ],
+                    ),
+                  ),
+                  error: (error, stack) => Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Impossible de charger les catégories.'),
+                      ),
+                      TextButton(
+                        onPressed: () => ref.invalidate(categoriesProvider),
+                        child: const Text(AppStrings.reessayer),
+                      ),
+                    ],
+                  ),
+                  data: (categories) => _CategoriesChoix(
+                    categories: categories,
+                    categorieId: _categorieId,
+                    onChanged: (categorieId) {
+                      setState(() => _categorieId = categorieId);
+                    },
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Impossible de charger les catégories.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
+                      child: AppButton(
+                        label: 'Réinitialiser',
+                        variant: AppButtonVariant.secondary,
+                        onPressed: _reinitialiser,
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => ref.invalidate(categoriesProvider),
-                      child: const Text('Réessayer'),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: AppButton(
+                        label: AppStrings.appliquer,
+                        onPressed: _appliquer,
+                      ),
                     ),
                   ],
                 ),
-                data: (categories) => _CategoriesChoix(
-                  categories: categories,
-                  categorieId: _categorieId,
-                  onChanged: (categorieId) {
-                    setState(() => _categorieId = categorieId);
-                  },
-                ),
-              ),
-              const SizedBox(height: 28),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _reinitialiser,
-                      child: const Text('Réinitialiser'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _appliquer,
-                      child: const Text('Appliquer'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
-}
 
-class _TitreSection extends StatelessWidget {
-  const _TitreSection({required this.texte});
+  Widget _choixStatut(StatutTicket? statut, String label, IconData icon) {
+    final selectionne = _statut == statut;
+    return AppChip(
+      label: label,
+      icon: icon,
+      selected: selectionne,
+      background: selectionne ? AppColors.primarySoft : AppColors.surfaceMuted,
+      foreground: selectionne ? AppColors.primary : AppColors.textSecondary,
+      borderColor: selectionne ? AppColors.primary : AppColors.border,
+      onTap: () => setState(() => _statut = statut),
+    );
+  }
 
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        texte,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-      ),
+  Widget _choixPriorite(Priorite? priorite, String label, IconData icon) {
+    final selectionne = _priorite == priorite;
+    final couleur = priorite == null
+        ? AppColors.primary
+        : AppColors.priorite(priorite);
+    return AppChip(
+      label: label,
+      icon: icon,
+      selected: selectionne,
+      background: selectionne
+          ? (priorite == null
+                ? AppColors.primarySoft
+                : AppColors.fondPriorite(priorite))
+          : AppColors.surfaceMuted,
+      foreground: selectionne ? couleur : AppColors.textSecondary,
+      borderColor: selectionne ? couleur : AppColors.border,
+      onTap: () => setState(() => _priorite = priorite),
     );
   }
 }
@@ -223,19 +217,39 @@ class _CategoriesChoix extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
       children: [
-        ChoiceChip(
-          label: const Text('Toutes'),
+        AppChip(
+          label: 'Toutes',
+          icon: AppIcons.autre,
           selected: categorieId == null,
-          onSelected: (_) => onChanged(null),
+          background: categorieId == null
+              ? AppColors.primarySoft
+              : AppColors.surfaceMuted,
+          foreground: categorieId == null
+              ? AppColors.primary
+              : AppColors.textSecondary,
+          borderColor: categorieId == null
+              ? AppColors.primary
+              : AppColors.border,
+          onTap: () => onChanged(null),
         ),
         for (final categorie in categories)
-          ChoiceChip(
-            label: Text(categorie.nom),
+          AppChip(
+            label: categorie.nom,
+            icon: AppIcons.autre,
             selected: categorieId == categorie.id,
-            onSelected: (_) => onChanged(categorie.id),
+            background: categorieId == categorie.id
+                ? AppColors.primarySoft
+                : AppColors.surfaceMuted,
+            foreground: categorieId == categorie.id
+                ? AppColors.primary
+                : AppColors.textSecondary,
+            borderColor: categorieId == categorie.id
+                ? AppColors.primary
+                : AppColors.border,
+            onTap: () => onChanged(categorie.id),
           ),
       ],
     );

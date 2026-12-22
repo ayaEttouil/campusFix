@@ -20,19 +20,16 @@ void main() {
 
   Widget application() {
     return ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(repository),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light(),
-        home: const LoginScreen(),
-      ),
+      overrides: [authRepositoryProvider.overrideWithValue(repository)],
+      child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
     );
   }
 
   testWidgets('valide les champs obligatoires', (tester) async {
     await tester.pumpWidget(application());
 
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pump();
 
@@ -51,6 +48,8 @@ void main() {
       find.byKey(const Key('login-password')),
       'Secret123!',
     );
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pump();
 
@@ -77,6 +76,8 @@ void main() {
       find.byKey(const Key('login-password')),
       'Secret123!',
     );
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));

@@ -40,12 +40,12 @@ void main() {
     );
   }
 
-  testWidgets('affiche le détail, l’historique et les commentaires',
-      (tester) async {
+  testWidgets('affiche le détail, l’historique et les commentaires', (
+    tester,
+  ) async {
     final repository = _MockTicketsRepository();
-    when(() => repository.detail(1)).thenAnswer(
-      (_) async => TicketDetail.fromJson(_detailJson()),
-    );
+    when(() => repository.detail(1))
+        .thenAnswer((_) async => TicketDetail.fromJson(_detailJson()));
 
     await tester.pumpWidget(application(repository));
     await tester.pumpAndSettle();
@@ -79,17 +79,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Intervention planifiée avec l agent.'),
-      findsOneWidget,
-    );
-
-    await tester.scrollUntilVisible(
-      find.text('Ajouter un commentaire'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
+    expect(find.text('Intervention planifiée avec l agent.'), findsOneWidget);
 
     expect(find.text('Ajouter un commentaire'), findsOneWidget);
     expect(find.text('Envoyer'), findsOneWidget);
@@ -98,9 +88,7 @@ void main() {
   testWidgets('masque le formulaire pour un ticket clôturé', (tester) async {
     final repository = _MockTicketsRepository();
     when(() => repository.detail(1)).thenAnswer(
-      (_) async => TicketDetail.fromJson(
-        _detailJson(statut: 'CLOTUREE'),
-      ),
+      (_) async => TicketDetail.fromJson(_detailJson(statut: 'CLOTUREE')),
     );
 
     await tester.pumpWidget(application(repository));
@@ -138,10 +126,7 @@ Map<String, dynamic> _detailJson({String statut = 'EN_COURS'}) {
         'email': 'agent@campusfix.ma',
         'role': 'AGENT',
       },
-      'anneeAcademique': <String, dynamic>{
-        'id': 1,
-        'libelle': '2026-2027',
-      },
+      'anneeAcademique': <String, dynamic>{'id': 1, 'libelle': '2026-2027'},
       'archive': false,
     },
     'historique': [

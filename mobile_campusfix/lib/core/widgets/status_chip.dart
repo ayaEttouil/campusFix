@@ -1,32 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/enums.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_icons.dart';
+import 'app_chip.dart';
 
-/// Badge coloré représentant le statut d'un ticket.
+/// Badge de statut : icône + libellé, jamais la couleur seule.
 class StatusChip extends StatelessWidget {
-  const StatusChip({super.key, required this.statut});
+  const StatusChip({super.key, required this.statut, this.compact = true});
 
   final StatutTicket statut;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final couleur = AppColors.statut(statut);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: couleur.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: couleur.withValues(alpha: 0.28)),
-      ),
-      child: Text(
-        statut.label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: couleur,
-              fontWeight: FontWeight.w700,
-            ),
-      ),
+    return AppChip(
+      label: statut.label,
+      icon: AppIcons.statut(statut),
+      foreground: couleur,
+      background: AppColors.fondStatut(statut),
+      borderColor: couleur.withValues(alpha: 0.22),
+      compact: compact,
+      semanticLabel: 'Statut : ${statut.label}',
     );
   }
 }

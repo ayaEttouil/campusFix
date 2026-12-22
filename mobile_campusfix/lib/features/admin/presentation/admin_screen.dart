@@ -1,11 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/models/enums.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatters.dart';
-import '../../../core/widgets/empty_view.dart';
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/utils/strings.dart';
+import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_chip.dart';
+import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_list_section.dart';
+import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../tickets/application/tickets_providers.dart';
 import '../../tickets/data/categorie.dart';
 import '../application/admin_providers.dart';
@@ -18,26 +29,92 @@ class AdminScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Administration'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Catégories', icon: Icon(Icons.category_outlined)),
-              Tab(text: 'Utilisateurs', icon: Icon(Icons.people_outline)),
-              Tab(text: 'Archivage', icon: Icon(Icons.inventory_2_outlined)),
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.administration,
+                      style: theme.textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Gérez les catégories, les comptes et les archives.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                child: _TabBarAdmin(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const Expanded(
+                child: TabBarView(
+                  children: [
+                    _CategoriesAdminTab(),
+                    _UtilisateursAdminTab(),
+                    _ArchivageAdminTab(),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _CategoriesAdminTab(),
-            _UtilisateursAdminTab(),
-            _ArchivageAdminTab(),
-          ],
+      ),
+    );
+  }
+}
+
+class _TabBarAdmin extends StatelessWidget {
+  const _TabBarAdmin();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadii.button,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: TabBar(
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: const BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: AppRadii.button,
         ),
+        labelColor: AppColors.primary,
+        unselectedLabelColor: AppColors.textSecondary,
+        labelStyle: theme.textTheme.labelMedium,
+        unselectedLabelStyle: theme.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
+        overlayColor: WidgetStateProperty.all(Colors.transparent),
+        tabs: const [
+          Tab(height: 42, text: 'Catégories'),
+          Tab(height: 42, text: 'Utilisateurs'),
+          Tab(height: 42, text: 'Archivage'),
+        ],
       ),
     );
   }
@@ -77,9 +154,7 @@ class _CategoriesAdminTabState extends ConsumerState<_CategoriesAdminTab> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    AppSnackBar.error(context, message);
   }
 
   Future<void> _ouvrirDialogue({Categorie? categorie}) async {
@@ -90,19 +165,18 @@ class _CategoriesAdminTabState extends ConsumerState<_CategoriesAdminTab> {
         title: Text(
           categorie == null ? 'Nouvelle catégorie' : 'Renommer la catégorie',
         ),
-        content: TextField(
+        content: AppTextField(
           controller: controller,
+          label: 'Nom de la catégorie',
+          hint: 'Ex. Réseau',
           autofocus: true,
           maxLength: 100,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Nom de la catégorie',
-          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuler'),
+            child: const Text(AppStrings.annuler),
           ),
           FilledButton(
             onPressed: () {
@@ -112,7 +186,7 @@ class _CategoriesAdminTabState extends ConsumerState<_CategoriesAdminTab> {
               }
               Navigator.of(context).pop(valeur);
             },
-            child: const Text('Enregistrer'),
+            child: const Text(AppStrings.enregistrer),
           ),
         ],
       ),
@@ -131,72 +205,74 @@ class _CategoriesAdminTabState extends ConsumerState<_CategoriesAdminTab> {
         await repository.modifier(categorie.id, nom);
       }
       ref.invalidate(categoriesProvider);
-      _message(
+      if (!mounted) {
+        return;
+      }
+      AppSnackBar.success(
+        context,
         categorie == null ? 'Catégorie créée.' : 'Catégorie renommée.',
       );
     });
   }
 
   Future<void> _supprimer(Categorie categorie) async {
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Supprimer la catégorie ?'),
-        content: Text(
+    final confirme = await AppDialog.confirmer(
+      context,
+      titre: 'Supprimer la catégorie ?',
+      message:
           'La catégorie « ${categorie.nom} » sera supprimée. '
           'Cette action est impossible si des tickets l’utilisent.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
+      confirmerLabel: AppStrings.supprimer,
+      destructif: true,
     );
 
-    if (confirme != true || !mounted) {
+    if (!confirme || !mounted) {
       return;
     }
 
     await _executer(() async {
-      await ref
-          .read(categoriesRepositoryProvider)
-          .supprimer(categorie.id);
+      await ref.read(categoriesRepositoryProvider).supprimer(categorie.id);
       ref.invalidate(categoriesProvider);
-      _message('Catégorie supprimée.');
+      if (!mounted) {
+        return;
+      }
+      AppSnackBar.success(context, 'Catégorie supprimée.');
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesProvider);
-    final theme = Theme.of(context);
 
     return Column(
       children: [
         if (_enCours) const LinearProgressIndicator(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _enCours ? null : () => _ouvrirDialogue(),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Ajouter une catégorie'),
-            ),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.sm,
+            AppSpacing.xl,
+            AppSpacing.sm,
+          ),
+          child: AppButton(
+            label: 'Ajouter une catégorie',
+            icon: AppIcons.ajouter,
+            onPressed: _enCours ? null : () => _ouvrirDialogue(),
           ),
         ),
         Expanded(
           child: categoriesAsync.when(
-            loading: () => const LoadingView(
+            loading: () => const AppLoadingState(
               message: 'Chargement des catégories…',
+              itemCount: 4,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.xxl,
+              ),
             ),
-            error: (erreur, stack) => ErrorView(
+            error: (erreur, stack) => AppErrorState(
               message: erreur is ApiException
                   ? erreur.message
                   : 'Impossible de charger les catégories.',
@@ -204,54 +280,60 @@ class _CategoriesAdminTabState extends ConsumerState<_CategoriesAdminTab> {
             ),
             data: (categories) {
               if (categories.isEmpty) {
-                return const EmptyView(
+                return const AppEmptyState(
                   title: 'Aucune catégorie',
                   message: 'Créez la première catégorie de dépannage.',
-                  icon: Icons.category_outlined,
                 );
               }
 
-              return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  final categorie = categories[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            theme.colorScheme.primaryContainer,
-                        child: Icon(
-                          Icons.category_outlined,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                      title: Text(categorie.nom),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Renommer',
-                            onPressed: _enCours
-                                ? null
-                                : () => _ouvrirDialogue(
-                                      categorie: categorie,
-                                    ),
-                            icon: const Icon(Icons.edit_outlined),
+              return RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () async => ref.invalidate(categoriesProvider),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    0,
+                    AppSpacing.xl,
+                    AppSpacing.xxl,
+                  ),
+                  children: [
+                    AppGroupLabel('${categories.length} catégories'),
+                    AppListSection(
+                      children: [
+                        for (final categorie in categories)
+                          AppListTile(
+                            leading: const AppIconBadge(
+                              icon: Icons.category_outlined,
+                            ),
+                            title: categorie.nom,
+                            showChevron: false,
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Renommer',
+                                  onPressed: _enCours
+                                      ? null
+                                      : () => _ouvrirDialogue(
+                                          categorie: categorie,
+                                        ),
+                                  icon: const Icon(AppIcons.modifier),
+                                ),
+                                IconButton(
+                                  tooltip: 'Supprimer',
+                                  onPressed: _enCours
+                                      ? null
+                                      : () => _supprimer(categorie),
+                                  icon: const Icon(AppIcons.supprimer),
+                                ),
+                              ],
+                            ),
                           ),
-                          IconButton(
-                            tooltip: 'Supprimer',
-                            onPressed: _enCours
-                                ? null
-                                : () => _supprimer(categorie),
-                            icon: const Icon(Icons.delete_outline_rounded),
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
-                  );
-                },
+                  ],
+                ),
               );
             },
           ),
@@ -269,10 +351,17 @@ class _UtilisateursAdminTab extends ConsumerWidget {
     final utilisateursAsync = ref.watch(utilisateursAdminProvider);
 
     return utilisateursAsync.when(
-      loading: () => const LoadingView(
+      loading: () => const AppLoadingState(
         message: 'Chargement des utilisateurs…',
+        itemCount: 4,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.xxl,
+        ),
       ),
-      error: (erreur, stack) => ErrorView(
+      error: (erreur, stack) => AppErrorState(
         message: erreur is ApiException
             ? erreur.message
             : 'Impossible de charger les utilisateurs.',
@@ -280,22 +369,32 @@ class _UtilisateursAdminTab extends ConsumerWidget {
       ),
       data: (utilisateurs) {
         if (utilisateurs.isEmpty) {
-          return const EmptyView(
+          return const AppEmptyState(
             title: 'Aucun utilisateur',
             message: 'Aucun compte n’est enregistré.',
-            icon: Icons.people_outline,
           );
         }
 
         return RefreshIndicator(
+          color: AppColors.primary,
           onRefresh: () async => ref.invalidate(utilisateursAdminProvider),
-          child: ListView.builder(
+          child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            itemCount: utilisateurs.length,
-            itemBuilder: (context, index) {
-              return _UtilisateurCard(utilisateur: utilisateurs[index]);
-            },
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.sm,
+              AppSpacing.xl,
+              AppSpacing.xxl,
+            ),
+            children: [
+              AppGroupLabel('${utilisateurs.length} comptes'),
+              AppListSection(
+                children: [
+                  for (final utilisateur in utilisateurs)
+                    _UtilisateurTile(utilisateur: utilisateur),
+                ],
+              ),
+            ],
           ),
         );
       },
@@ -303,8 +402,8 @@ class _UtilisateursAdminTab extends ConsumerWidget {
   }
 }
 
-class _UtilisateurCard extends StatelessWidget {
-  const _UtilisateurCard({required this.utilisateur});
+class _UtilisateurTile extends StatelessWidget {
+  const _UtilisateurTile({required this.utilisateur});
 
   final UtilisateurGestion utilisateur;
 
@@ -312,58 +411,58 @@ class _UtilisateurCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primaryContainer,
-          child: Text(
-            _initiales(utilisateur.nom),
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
+    return AppListTile(
+      leading: AppAvatar(name: utilisateur.nom, radius: 20),
+      title: utilisateur.nom,
+      subtitle: utilisateur.email,
+      showChevron: false,
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _RoleChip(role: utilisateur.role),
+          const SizedBox(height: 2),
+          Text(
+            utilisateur.actif ? 'Actif' : 'Désactivé',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: utilisateur.actif ? AppColors.success : AppColors.danger,
             ),
           ),
-        ),
-        title: Text(utilisateur.nom),
-        subtitle: Text(utilisateur.email),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Chip(
-              label: Text(utilisateur.role.label),
-              visualDensity: VisualDensity.compact,
-            ),
-            Text(
-              utilisateur.actif ? 'Actif' : 'Désactivé',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: utilisateur.actif
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.error,
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
+}
 
-  static String _initiales(String nom) {
-    final morceaux = nom
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((morceau) => morceau.isNotEmpty)
-        .toList();
-    if (morceaux.isEmpty) {
-      return '?';
-    }
-    if (morceaux.length == 1) {
-      return morceaux.first.substring(0, 1).toUpperCase();
-    }
-    return '${morceaux.first.substring(0, 1)}'
-            '${morceaux.last.substring(0, 1)}'
-        .toUpperCase();
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({required this.role});
+
+  final Role role;
+
+  @override
+  Widget build(BuildContext context) {
+    final (foreground, background, icon) = switch (role) {
+      Role.admin => (
+        AppColors.primary,
+        AppColors.primarySoft,
+        AppIcons.administration,
+      ),
+      Role.adjoint => (
+        AppColors.info,
+        AppColors.infoSoft,
+        AppIcons.tableauDeBord,
+      ),
+      Role.agent => (AppColors.warning, AppColors.warningSoft, AppIcons.outils),
+      Role.user => (AppColors.neutral, AppColors.neutralSoft, AppIcons.etudes),
+    };
+
+    return AppChip(
+      label: role.label,
+      icon: icon,
+      foreground: foreground,
+      background: background,
+      compact: true,
+    );
   }
 }
 
@@ -371,8 +470,7 @@ class _ArchivageAdminTab extends ConsumerStatefulWidget {
   const _ArchivageAdminTab();
 
   @override
-  ConsumerState<_ArchivageAdminTab> createState() =>
-      _ArchivageAdminTabState();
+  ConsumerState<_ArchivageAdminTab> createState() => _ArchivageAdminTabState();
 }
 
 class _ArchivageAdminTabState extends ConsumerState<_ArchivageAdminTab> {
@@ -385,37 +483,24 @@ class _ArchivageAdminTabState extends ConsumerState<_ArchivageAdminTab> {
       return;
     }
 
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Archiver l’année ${annee.libelle} ?'),
-        content: const Text(
+    final confirme = await AppDialog.confirmer(
+      context,
+      titre: 'Archiver l’année ${annee.libelle} ?',
+      message:
           'Cette action est irréversible. Les tickets de l’année seront '
           'archivés et une nouvelle année active sera créée.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Archiver'),
-          ),
-        ],
-      ),
+      confirmerLabel: 'Archiver',
+      destructif: true,
     );
 
-    if (confirme != true || !mounted) {
+    if (!confirme || !mounted) {
       return;
     }
 
     setState(() => _enCours = true);
 
     try {
-      final resultat = await ref
-          .read(adminRepositoryProvider)
-          .archiver(_choix);
+      final resultat = await ref.read(adminRepositoryProvider).archiver(_choix);
 
       ref.invalidate(previsualisationArchivageProvider);
       ref.invalidate(anneesProvider);
@@ -445,9 +530,7 @@ class _ArchivageAdminTabState extends ConsumerState<_ArchivageAdminTab> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    AppSnackBar.error(context, message);
   }
 
   @override
@@ -457,120 +540,162 @@ class _ArchivageAdminTabState extends ConsumerState<_ArchivageAdminTab> {
     final theme = Theme.of(context);
 
     return previewAsync.when(
-      loading: () => const LoadingView(
+      loading: () => const AppLoadingState(
         message: 'Préparation de l’archivage…',
+        itemCount: 4,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.xxl,
+        ),
       ),
-      error: (erreur, stack) => ErrorView(
+      error: (erreur, stack) => AppErrorState(
         message: erreur is ApiException
             ? erreur.message
             : 'Impossible de préparer l’archivage.',
         onRetry: () => ref.invalidate(previsualisationArchivageProvider),
       ),
       data: (preview) => RefreshIndicator(
+        color: AppColors.primary,
         onRefresh: () async {
           ref.invalidate(previsualisationArchivageProvider);
           ref.invalidate(anneesProvider);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.sm,
+            AppSpacing.xl,
+            AppSpacing.xxl,
+          ),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const AppIconBadge(
+                        icon: Icons.calendar_month_outlined,
+                        background: AppColors.accentSoft,
+                        foreground: AppColors.accentForeground,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Année active : ${preview.annee.libelle}',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      AppChip(
+                        label: 'Active',
+                        icon: AppIcons.statutCloturee,
+                        foreground: AppColors.success,
+                        background: AppColors.successSoft,
+                        compact: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _LigneStatistique(
+                    libelle: 'Tickets au total',
+                    valeur: preview.totalTickets.toString(),
+                  ),
+                  _LigneStatistique(
+                    libelle: 'Tickets clôturés',
+                    valeur: preview.ticketsClotures.toString(),
+                  ),
+                  _LigneStatistique(
+                    libelle: 'Tickets non clôturés',
+                    valeur: preview.ticketsNonClotures.toString(),
+                    couleur: AppColors.danger,
+                  ),
+                  const Divider(height: AppSpacing.xl),
+                  Text(
+                    'Nouvelle année : ${preview.nouvelleAnneeLibelle}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${DateFormatters.date(preview.nouvelleDateDebut)} → '
+                    '${DateFormatters.date(preview.nouvelleDateFin)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              color: AppColors.dangerSoft,
+              borderColor: AppColors.danger.withValues(alpha: 0.3),
+              shadow: false,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    AppIcons.avertissement,
+                    color: AppColors.danger,
+                    size: 22,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Année active : ${preview.annee.libelle}',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                        Text(
+                          'Cette action est irréversible',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: AppColors.danger,
                           ),
                         ),
-                        Chip(
-                          label: const Text('Active'),
-                          visualDensity: VisualDensity.compact,
-                          backgroundColor:
-                              theme.colorScheme.primaryContainer,
+                        const SizedBox(height: 2),
+                        Text(
+                          'Les anciens tickets resteront consultables en '
+                          'lecture seule.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.danger,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _LigneStatistique(
-                      libelle: 'Tickets au total',
-                      valeur: preview.totalTickets.toString(),
-                    ),
-                    _LigneStatistique(
-                      libelle: 'Tickets clôturés',
-                      valeur: preview.ticketsClotures.toString(),
-                    ),
-                    _LigneStatistique(
-                      libelle: 'Tickets non clôturés',
-                      valeur: preview.ticketsNonClotures.toString(),
-                      couleur: theme.colorScheme.error,
-                    ),
-                    const Divider(height: 24),
-                    Text(
-                      'Nouvelle année : ${preview.nouvelleAnneeLibelle}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      '${DateFormatters.date(preview.nouvelleDateDebut)} → '
-                      '${DateFormatters.date(preview.nouvelleDateFin)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Traitement des tickets non clôturés',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<ChoixArchivage>(
-              segments: const [
-                ButtonSegment<ChoixArchivage>(
-                  value: ChoixArchivage.cloturer,
-                  label: Text('Clôturer'),
-                  icon: Icon(Icons.task_alt_rounded),
+            const AppGroupLabel('Traitement des tickets non clôturés'),
+            Row(
+              children: [
+                Expanded(
+                  child: _ChoixArchivageCard(
+                    label: 'Clôturer',
+                    description: 'Clôturer et archiver les tickets ouverts.',
+                    icon: Icons.task_alt_rounded,
+                    selected: _choix == ChoixArchivage.cloturer,
+                    onTap: _enCours
+                        ? null
+                        : () =>
+                              setState(() => _choix = ChoixArchivage.cloturer),
+                  ),
                 ),
-                ButtonSegment<ChoixArchivage>(
-                  value: ChoixArchivage.reporter,
-                  label: Text('Reporter'),
-                  icon: Icon(Icons.redo_rounded),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _ChoixArchivageCard(
+                    label: 'Reporter',
+                    description: 'Déplacer les tickets vers la nouvelle année.',
+                    icon: Icons.redo_rounded,
+                    selected: _choix == ChoixArchivage.reporter,
+                    onTap: _enCours
+                        ? null
+                        : () =>
+                              setState(() => _choix = ChoixArchivage.reporter),
+                  ),
                 ),
               ],
-              selected: {_choix},
-              onSelectionChanged: _enCours
-                  ? null
-                  : (selection) {
-                      setState(() => _choix = selection.first);
-                    },
             ),
-            const SizedBox(height: 8),
-            Text(
-              _choix == ChoixArchivage.cloturer
-                  ? 'Les tickets non clôturés seront automatiquement '
-                      'clôturés et archivés.'
-                  : 'Les tickets non clôturés seront déplacés vers la '
-                      'nouvelle année avec de nouvelles références.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             CheckboxListTile(
               value: _confirmation,
               onChanged: _enCours
@@ -578,38 +703,37 @@ class _ArchivageAdminTabState extends ConsumerState<_ArchivageAdminTab> {
                   : (valeur) {
                       setState(() => _confirmation = valeur ?? false);
                     },
+              activeColor: AppColors.primary,
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
               title: const Text('Je confirme vouloir archiver cette année'),
               subtitle: const Text(
                 'Cette action est irréversible. Les anciens tickets resteront '
                 'consultables en lecture seule.',
               ),
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: EdgeInsets.zero,
             ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: 'Archiver l’année',
+              icon: AppIcons.archiver,
+              variant: AppButtonVariant.danger,
+              loading: _enCours,
               onPressed: _confirmation && !_enCours
                   ? () => _archiver(preview.annee)
                   : null,
-              icon: _enCours
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
-                    )
-                  : const Icon(Icons.inventory_2_outlined),
-              label: Text(_enCours ? 'Archivage…' : 'Archiver l’année'),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Historique des années',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xxl),
+            const AppGroupLabel('Historique des années'),
             anneesAsync.when(
-              loading: () => const LinearProgressIndicator(),
+              loading: () => const AppShimmer(
+                child: Column(
+                  children: [
+                    AppSkeletonBox(height: 52, radius: AppRadii.md),
+                    SizedBox(height: AppSpacing.sm),
+                    AppSkeletonBox(height: 52, radius: AppRadii.md),
+                  ],
+                ),
+              ),
               error: (erreur, stack) => Row(
                 children: [
                   const Expanded(
@@ -617,47 +741,123 @@ class _ArchivageAdminTabState extends ConsumerState<_ArchivageAdminTab> {
                   ),
                   TextButton(
                     onPressed: () => ref.invalidate(anneesProvider),
-                    child: const Text('Réessayer'),
+                    child: const Text(AppStrings.reessayer),
                   ),
                 ],
               ),
-              data: (annees) => Card(
-                child: Column(
-                  children: [
-                    for (final annee in annees)
-                      ListTile(
-                        leading: const Icon(Icons.calendar_today_outlined),
-                        title: Text(annee.libelle),
-                        subtitle: Text(
+              data: (annees) => AppListSection(
+                children: [
+                  for (final annee in annees)
+                    AppListTile(
+                      leading: const AppIconBadge(
+                        icon: Icons.calendar_today_outlined,
+                      ),
+                      title: annee.libelle,
+                      subtitle:
                           '${DateFormatters.date(annee.dateDebut)} → '
                           '${DateFormatters.date(annee.dateFin)}',
-                        ),
-                        trailing: Chip(
-                          label: Text(
-                            annee.active
-                                ? 'Active'
-                                : annee.archivee
-                                    ? 'Archivée'
-                                    : 'Inactive',
-                          ),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                  ],
-                ),
+                      showChevron: false,
+                      trailing: _AnneeChip(annee: annee),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Text(
               'L’export CSV et la consultation détaillée des années '
               'archivées restent disponibles sur le Web.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ChoixArchivageCard extends StatelessWidget {
+  const _ChoixArchivageCard({
+    required this.label,
+    required this.description,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String description;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return AppCard(
+      onTap: onTap,
+      color: selected ? AppColors.primarySoft : AppColors.surface,
+      borderColor: selected ? AppColors.primary : AppColors.border,
+      shadow: false,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppIconBadge(
+                icon: icon,
+                size: 30,
+                iconSize: 16,
+                background: selected
+                    ? AppColors.primary
+                    : AppColors.surfaceMuted,
+                foreground: selected
+                    ? AppColors.textOnPrimary
+                    : AppColors.textSecondary,
+              ),
+              const Spacer(),
+              if (selected)
+                const Icon(
+                  AppIcons.statutCloturee,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(label, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 2),
+          Text(
+            description,
+            style: theme.textTheme.labelSmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnneeChip extends StatelessWidget {
+  const _AnneeChip({required this.annee});
+
+  final AnneeAcademique annee;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color, background) = annee.active
+        ? ('Active', AppColors.success, AppColors.successSoft)
+        : annee.archivee
+        ? ('Archivée', AppColors.textSecondary, AppColors.surfaceMuted)
+        : ('Inactive', AppColors.textTertiary, AppColors.surfaceMuted);
+
+    return AppChip(
+      label: label,
+      foreground: color,
+      background: background,
+      compact: true,
     );
   }
 }
@@ -681,17 +881,12 @@ class _LigneStatistique extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              libelle,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
+          Expanded(child: Text(libelle, style: theme.textTheme.bodyMedium)),
           Text(
             valeur,
             style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
               color: couleur,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -707,33 +902,51 @@ class _ResultatArchivageDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return AlertDialog(
-      title: const Text('Archivage terminé'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Année archivée : ${resultat.anneeArchivee.libelle}',
-            ),
-            Text(
-              'Nouvelle année active : ${resultat.nouvelleAnnee.libelle}',
-            ),
-            const SizedBox(height: 12),
-            Text('Tickets archivés : ${resultat.ticketsArchives}'),
-            Text(
-              'Tickets clôturés automatiquement : '
-              '${resultat.ticketsCloturesAutomatiquement}',
-            ),
-            Text('Tickets reportés : ${resultat.ticketsReportes}'),
-          ],
-        ),
+      title: const Row(
+        children: [
+          AppIconBadge(
+            icon: AppIcons.statutCloturee,
+            background: AppColors.successSoft,
+            foreground: AppColors.success,
+          ),
+          SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text('Archivage terminé')),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Année archivée : ${resultat.anneeArchivee.libelle}',
+            style: theme.textTheme.bodyMedium,
+          ),
+          Text(
+            'Nouvelle année active : ${resultat.nouvelleAnnee.libelle}',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _LigneStatistique(
+            libelle: 'Tickets archivés',
+            valeur: resultat.ticketsArchives.toString(),
+          ),
+          _LigneStatistique(
+            libelle: 'Tickets clôturés automatiquement',
+            valeur: resultat.ticketsCloturesAutomatiquement.toString(),
+          ),
+          _LigneStatistique(
+            libelle: 'Tickets reportés',
+            valeur: resultat.ticketsReportes.toString(),
+          ),
+        ],
       ),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Fermer'),
+          child: const Text(AppStrings.fermer),
         ),
       ],
     );
