@@ -1,0 +1,84 @@
+\chapter{Introduction générale}
+\label{chap:introduction}
+
+\section{Contexte}
+
+Les établissements universitaires exploitent quotidiennement des infrastructures numériques et matérielles nombreuses : réseaux sans fil, salles de cours, ordinateurs, vidéoprojecteurs, comptes utilisateurs et services en ligne. Lorsqu'un dysfonctionnement survient, le signalement circule souvent par des canaux hétérogènes --- courriels, appels téléphoniques, messages instantanés ou simples échanges informels. Cette dispersion rend difficile le suivi des demandes, la priorisation des interventions et la mesure de la charge réelle du service technique.
+
+Le projet \textbf{CampusFix} répond à ce constat en proposant une plateforme centralisée de gestion des demandes de dépannage du campus. Chaque incident y devient un \emph{ticket} doté d'une référence unique, d'une catégorie, d'une priorité et d'un statut. Les demandes sont visibles selon le rôle de l'utilisateur, traitées par les agents concernés, suivies par les responsables et exploitées sous forme de statistiques et de rapports. L'application Flutter associée donne aux étudiants et au personnel un accès direct aux parcours essentiels : déclarer un problème, suivre son traitement, commenter et consulter les tableaux de bord autorisés. Autour de la même API, l'architecture retenue est \emph{bi-frontend} : Flutter couvre les usages mobiles et de terrain (Android et Web), tandis qu'une console web Angular (TypeScript, RxJS) est dédiée à l'administration, à la gestion et au pilotage sur grand écran.
+
+\section{Problématique et motivation}
+
+La gestion manuelle des demandes de dépannage soulève plusieurs difficultés récurrentes :
+
+\begin{itemize}
+  \item \textbf{Perte d'information et absence de traçabilité} : sans outil dédié, il est impossible de savoir qui a signalé un incident, quand il a été pris en charge et par qui il a été résolu.
+  \item \textbf{Contrôle d'accès insuffisant} : les échanges par courriel ne garantissent ni la confidentialité des demandes entre utilisateurs, ni la séparation des responsabilités entre étudiant, agent technique, adjoint et administrateur.
+  \item \textbf{Priorisation empirique} : l'absence de niveaux de priorité normalisés conduit à traiter les incidents dans l'ordre d'arrivée plutôt que selon leur criticité.
+  \item \textbf{Pilotage limité} : la direction ne dispose pas d'indicateurs consolidés sur les volumes, les délais moyens de résolution, la répartition par catégorie ou la charge des agents.
+  \item \textbf{Gestion de la fin d'année} : les demandes non clôturées doivent être traitées lors du changement d'année académique sans perdre l'historique, ce qui nécessite une procédure d'archivage fiable et réversible en cas d'erreur de manipulation.
+\end{itemize}
+
+La problématique peut donc être formulée ainsi : \emph{comment concevoir et réaliser une plateforme sécurisée, traçable et ergonomique permettant à des utilisateurs de rôles différents de déclarer, traiter, piloter et archiver les demandes de dépannage d'un campus, tout en garantissant l'unicité des références et la cohérence des données ?}
+
+\section{Objectifs du projet}
+
+Le projet poursuit les objectifs suivants :
+
+\begin{enumerate}
+  \item \textbf{Centraliser les demandes} au sein d'une base de données relationnelle unique, avec des références automatiques au format \texttt{CF-AAAA-0001}.
+  \item \textbf{Formaliser le cycle de vie} d'un ticket au moyen d'un automate de statuts explicite et d'un historique horodaté de chaque transition.
+  \item \textbf{Sécuriser les accès} par une authentification JWT, un hachage BCrypt des mots de passe et un contrôle d'accès fondé sur les rôles (\texttt{USER}, \texttt{AGENT}, \texttt{ADJOINT}, \texttt{ADMIN}).
+  \item \textbf{Appliquer les règles de visibilité et de modification} dans la couche métier, et non uniquement dans l'interface.
+  \item \textbf{Assister l'utilisateur} lors de la création d'une demande grâce à une suggestion de catégorie et de priorité fondée sur des mots-clés configurables.
+  \item \textbf{Fournir des indicateurs de pilotage} : statistiques globales, statistiques par agent, délai moyen de résolution et évolution mensuelle.
+  \item \textbf{Permettre aux adjoints de rédiger des rapports} et à l'administrateur de les consulter, de les marquer comme lus et d'archiver une année académique complète sans suppression de données.
+  \item \textbf{Offrir une application Flutter} couvrant les parcours métier de chaque rôle avec une expérience utilisateur soignée.
+  \item \textbf{Concevoir un second frontend web Angular} (TypeScript, RxJS) dédié à l'administration et à la gestion : tableau de bord consolidé, CRUD complet, sécurité JWT et guards, sur le même contrat REST.
+  \item \textbf{Valider le comportement} par une suite de tests automatisés backend et mobile, exécutable sans dépendance à une base PostgreSQL.
+\end{enumerate}
+
+\begin{encadre}[Contribution principale]
+CampusFix associe une API REST Spring Boot sécurisée, un modèle de données JPA versionné par Flyway et une application Flutter structurée par fonctionnalités. Le backend assure l'unicité des références annuelles par verrou pessimiste, l'historisation systématique des changements de statut et un archivage annuel transactionnel qui préserve l'intégralité du patrimoine de données. L'application Flutter traduit les règles d'accès en parcours adaptés à chaque rôle et s'appuie sur un système de design unifié. Le second frontend Angular, dont le rapport détaille la conception et l'intégration, réutilise le même contrat REST pour les opérations d'administration et de gestion, avec dashboard, CRUD et sécurité JWT/Guards.
+\end{encadre}
+
+\section{Périmètre et livrables}
+
+Le périmètre couvert par le présent rapport est résumé dans le tableau~\ref{tab:perimetre}. Le rapport couvre l'API REST, l'application Flutter livrée et testée, ainsi que la conception du second frontend web Angular ; l'infrastructure à trois machines virtuelles est présentée comme architecture de déploiement cible au chapitre~\ref{chap:deploiement}.
+
+\begin{table}[H]
+\centering
+\caption{Périmètre fonctionnel et technique du projet.}
+\label{tab:perimetre}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.7cm}Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Volet} & \thd{Contenu couvert} \\
+\midrule
+Backend & API REST Spring Boot 3.5.9, sécurité JWT, gestion des tickets, commentaires, catégories, utilisateurs, statistiques, rapports, archivage annuel et export CSV. \\
+Application Flutter & Application Flutter Android et aperçu web : authentification, demandes, détail, formulaire avec suggestion, tableau de bord, rapports, administration et profil. \\
+Console web Angular & Second frontend TypeScript/RxJS : dashboard consolidé, CRUD des tickets, utilisateurs, catégories et rapports, archivage et export CSV, routage protégé par guards et intercepteurs JWT ; conception, architecture et maquette de référence sur le même contrat API. \\
+Données & Schéma PostgreSQL versionné par Flyway, profil de test H2 en mode PostgreSQL, jeu de démonstration idempotent en profil \code{dev}. \\
+Tests & 64 tests backend (JUnit 5, MockMvc, H2) et 93 tests Flutter (modèles, contrôleurs, widgets, validation). \\
+Documentation & OpenAPI / Swagger UI, README backend et mobile, guide de déploiement systemd, maquette de la console Angular, présent rapport. \\
+Hors périmètre direct & Développement et campagne de tests du frontend Angular, supervision de production et déploiement effectif sur l'infrastructure à trois VM. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Démarche méthodologique}
+
+La conduite du projet s'est appuyée sur une démarche itérative en quatre temps :
+
+\begin{enumerate}
+  \item \textbf{Analyse} : identification des acteurs, des besoins fonctionnels et non fonctionnels, des règles métier et des contraintes de sécurité.
+  \item \textbf{Conception} : modélisation UML du domaine (cas d'utilisation, classes, séquences, automate d'états), définition de l'architecture en couches et du modèle relationnel.
+  \item \textbf{Réalisation} : développement du backend par étapes (sécurité, tickets, référentiels, statistiques, rapports, archivage), puis de l'application Flutter par fonctionnalités et conception du second frontend Angular.
+  \item \textbf{Validation} : tests automatisés du backend et de l'application Flutter, analyse statique, vérification manuelle des parcours, documentation et préparation du déploiement.
+\end{enumerate}
+
+Cette organisation a permis de stabiliser progressivement les contrats d'API, de tester chaque règle métier isolément et de faire évoluer l'interface mobile sans remettre en cause le backend.
+
+\section{Organisation du rapport}
+
+Le rapport est organisé en neuf chapitres. Le chapitre~\ref{chap:analyse} présente l'analyse des besoins et le diagramme de cas d'utilisation. Le chapitre~\ref{chap:conception} détaille la conception : diagramme de classes, automate des statuts, scénarios de séquence et modèle relationnel. Le chapitre~\ref{chap:backend} décrit l'architecture et la réalisation du backend. Le chapitre~\ref{chap:mobile} est consacré à l'application Flutter, à son architecture et à ses fonctionnalités. Le chapitre~\ref{chap:web} présente le second frontend web Angular : positionnement, stack technique, architecture applicative, routage et sécurité JWT/Guards, services RxJS, modules CRUD et intégration à l'API. Le chapitre~\ref{chap:tests} expose la stratégie de tests et les résultats obtenus. Le chapitre~\ref{chap:deploiement} aborde le déploiement, l'exploitation et l'intégration continue. Le chapitre~\ref{chap:conclusion} dresse le bilan et les perspectives. Les annexes fournissent des exemples de requêtes, les variables d'environnement et les commandes de lancement.

@@ -1,0 +1,83 @@
+% Architecture applicative du frontend web Angular
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+  layer/.style={
+    draw=#1!65!black, fill=#1!7!white, rounded corners=3pt,
+    minimum width=9.9cm, minimum height=1.15cm, text width=9.45cm,
+    align=left, inner sep=6pt, line width=0.6pt
+  },
+  apilayer/.style={
+    draw=cfblue!80!black, fill=cfblue!11, rounded corners=3pt,
+    minimum width=9.9cm, minimum height=0.95cm, text width=9.45cm,
+    align=center, inner sep=5pt, line width=0.7pt
+  },
+  sidebox/.style={
+    draw=cfgris!45, fill=white, rounded corners=2.5pt,
+    text width=3.72cm, align=left, inner sep=4.5pt, line width=0.45pt,
+    font=\sffamily\tiny
+  },
+  flow/.style={-{Latex[length=2.2mm,width=1.6mm]}, draw=cfblue!80!black, line width=0.9pt},
+  dashlink/.style={-{Latex[length=1.8mm,width=1.4mm]}, draw=cfgris!75, dashed, line width=0.6pt}
+]
+
+% Couches applicatives
+\node[layer=cfblue] (presentation) at (-3.0,4.25) {
+  \textbf{\code{features/} --- composants standalone (présentation)}\\[1pt]
+  \code{LoginPage}, \code{DashboardPage}, \code{TicketListPage}, \code{UserListPage}, \code{CategoryListPage}, \code{ReportListPage}, \code{ArchivePage}\\
+  Angular Material 3 \textbullet{} formulaires réactifs typés \textbullet{} états chargement, erreur et vide
+};
+\node[layer=cfgreen] (state) at (-3.0,2.25) {
+  \textbf{Services de feature --- état et orchestration RxJS}\\[1pt]
+  \code{BehaviorSubject} \textbullet{} filtres, tri et pagination serveur \textbullet{} \code{combineLatest}, \code{switchMap}, \code{debounceTime}, \code{catchError} \textbullet{} \code{takeUntilDestroyed}
+};
+\node[layer=cfpurple] (http) at (-3.0,0.35) {
+  \textbf{\code{core/http} --- accès typé à l'API}\\[1pt]
+  \code{TicketApiService}, \code{UserApiService}, \code{CategoryApiService}, \code{ReportApiService}, \code{ArchiveApiService}\\
+  \code{HttpClient} + \code{HttpParams} \textbullet{} modèles TypeScript \textbullet{} \code{PageResponse<T>}\\
+  \code{environment.apiBaseUrl = '/api'} \textbullet{} URLs et paramètres centralisés
+};
+\node[layer=cfgold, draw=cfgold!85!black] (security) at (-3.0,-1.8) {
+  \textbf{\code{core/auth} et routeur --- sécurité JWT}\\[1pt]
+  \code{authGuard}, \code{roleGuard} \textbullet{} \code{authInterceptor} (Bearer) \textbullet{} \code{errorInterceptor} (401/403)\\
+  jeton en mémoire + \code{sessionStorage}, purge à la déconnexion \textbullet{} routes lazy avec \code{loadComponent}
+};
+
+\node[apilayer] (api) at (-3.0,-3.45) {
+  \textbf{API REST CampusFix} \textbullet{} \code{/api/...} \textbullet{} Spring Security + JWT\\
+  mêmes rôles et mêmes règles métier que l'application Flutter
+};
+
+% Liens
+\draw[flow] (presentation.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {actions} (state.north);
+\draw[flow] (state.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {requêtes typées} (http.north);
+\draw[flow] (http.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {HTTP intercepté} (security.north);
+\draw[flow] (security.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {HTTPS + Bearer JWT} (api.north);
+
+% Éléments transverses
+\node[
+  draw=cfgris!55, dashed, rounded corners=4pt, fill=cfbg,
+  minimum width=4.25cm, minimum height=8.3cm, anchor=center
+] (transverses) at (5.6,0.42) {};
+\node[font=\sffamily\bfseries\scriptsize, text=cfblue, anchor=north] at (5.6,4.45) {Éléments transverses};
+
+\node[sidebox, anchor=north] (shared) at (5.6,4.05) {
+  \textbf{\code{shared/} --- UI et thème}\\[1pt]
+  \code{DataTable}, \code{StatusBadge}, \code{ConfirmDialog}, \code{PageHeader}, pipes ; thème Angular Material 3 aux couleurs CampusFix (bleu \code{\#1B3A8A}, or \code{\#C9A227}, police Inter).
+};
+\node[sidebox, anchor=north] (routing) at (5.6,2.35) {
+  \textbf{Routage et navigation}\\[1pt]
+  \code{app.routes.ts} : routes lazy, titres, \code{returnUrl} après connexion, redirections par rôle.
+};
+\node[sidebox, anchor=north] (tests) at (5.6,0.85) {
+  \textbf{Tests et qualité}\\[1pt]
+  Jasmine/Karma et \code{HttpTestingController} pour services, intercepteurs et guards ; Playwright en E2E (cible) ; TypeScript strict et ESLint.
+};
+\node[sidebox, anchor=north] (config) at (5.6,-1.05) {
+  \textbf{Configuration et build}\\[1pt]
+  \code{environment.ts} : \code{apiBaseUrl = '/api'} ; \code{proxy.conf.json} en développement, \code{ng build} en production, aucun secret embarqué.
+};
+
+\draw[dashlink] (transverses.west) -- node[above,sloped,font=\sffamily\tiny,text=cfgris] {utilisés par les features} (state.east);
+
+\end{tikzpicture}

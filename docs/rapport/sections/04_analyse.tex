@@ -1,0 +1,232 @@
+\chapter{Analyse des besoins et étude fonctionnelle}
+\label{chap:analyse}
+
+\section{Introduction}
+
+Ce chapitre identifie les acteurs de la plateforme, formalise les besoins fonctionnels et non fonctionnels, puis présente le diagramme de cas d'utilisation global. Les règles métier structurantes --- cycle de vie des tickets, visibilité, contrôle des droits, génération des références, rapports et archivage --- sont ensuite explicitées sous forme de tableaux et de scénarios. Ces éléments constituent le contrat fonctionnel qui guide la conception du chapitre~\ref{chap:conception} et l'implémentation du chapitre~\ref{chap:backend}.
+
+\section{Acteurs et rôles}
+
+La plateforme distingue un visiteur non authentifié et quatre rôles applicatifs. Tous les rôles authentifiés partagent les droits de base d'un utilisateur, à savoir la consultation des demandes qui lui sont accessibles, la création d'une demande, l'ajout de commentaires et l'utilisation du service de suggestion. Les rôles élevés ajoutent des capacités de traitement, de pilotage ou d'administration.
+
+\begin{table}[H]
+\centering
+\caption{Acteurs de la plateforme et responsabilités.}
+\label{tab:acteurs}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.5cm} L{3.4cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Acteur} & \thd{Description} & \thd{Responsabilités principales} \\
+\midrule
+Visiteur & Utilisateur non authentifié & Accède uniquement à la page de connexion et à la documentation OpenAPI. \\
+\texttt{USER} & Étudiant ou membre du personnel & Crée une demande, consulte ses propres tickets, commente, modifie ou supprime son ticket tant qu'il est au statut \texttt{NOUVELLE}, utilise la suggestion. \\
+\texttt{AGENT} & Agent technique de maintenance & Consulte les tickets qui lui sont assignés et ceux qu'il a créés, change le statut des tickets qui lui sont assignés, commente. \\
+\texttt{ADJOINT} & Adjoint responsable du suivi & Consulte les statistiques globales et par agent, rédige, modifie et envoie ses rapports. L'API lui permet également d'assigner et de changer le statut d'un ticket ; la console web Angular lui offre le tableau de bord et la gestion de ses rapports. \\
+\texttt{ADMIN} & Administrateur fonctionnel & Dispose de tous les droits : gestion des catégories, des utilisateurs, des tickets, des rapports, archivage annuel et export CSV. La console web Angular expose ces opérations CRUD et de pilotage sur grand écran. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les besoins fonctionnels restent identiques quel que soit le client : les deux frontends sont complémentaires et consomment le même contrat REST. L'application Flutter privilégie les parcours mobiles et de terrain (déclarer, suivre, commenter, traiter), tandis que la console web Angular cible l'administration et la gestion intensive (tableau de bord consolidé, CRUD complet, référentiels, rapports, archivage et export CSV).
+
+\section{Besoins fonctionnels}
+
+Les besoins fonctionnels sont numérotés afin d'assurer leur traçabilité jusqu'aux tests et à l'implémentation.
+
+\begin{table}[H]
+\centering
+\caption{Besoins fonctionnels du système.}
+\label{tab:besoins-fonctionnels}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{1.85cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Identifiant} & \thd{Besoin fonctionnel} \\
+\midrule
+BF-01 & Authentifier un utilisateur par email et mot de passe, délivrer un jeton JWT signé et refuser les comptes désactivés. \\
+BF-02 & Créer une demande rattachée à l'année académique active, avec une référence unique générée automatiquement au format \texttt{CF-AAAA-0001}. \\
+BF-03 & Lister les tickets avec filtres (statut, priorité, catégorie, archive, recherche textuelle), tri et pagination, en respectant la visibilité du rôle. \\
+BF-04 & Consulter le détail d'un ticket : informations, historique complet des statuts et commentaires horodatés. \\
+BF-05 & Modifier un ticket selon les règles de rôle et de statut, et supprimer un ticket non archivé selon les mêmes principes. \\
+BF-06 & Appliquer l'automate de statuts (\texttt{NOUVELLE}, \texttt{EN\_COURS}, \texttt{EN\_ATTENTE}, \texttt{CLOTUREE}) et historiser chaque transition. \\
+BF-07 & Assigner un ticket à un agent actif ; seul un rôle de gestion (adjoint ou administrateur) peut effectuer cette opération. \\
+BF-08 & Ajouter un commentaire à un ticket visible, non clôturé et non archivé. \\
+BF-09 & Suggérer une catégorie et une priorité à partir de la description d'un problème, au moyen de mots-clés configurables. \\
+BF-10 & Gérer les catégories : lecture pour tout utilisateur authentifié, création, renommage et suppression par l'administrateur. \\
+BF-11 & Gérer les comptes utilisateurs : création avec choix du rôle, modification, activation/désactivation, réinitialisation de mot de passe. \\
+BF-12 & Produire des statistiques globales (volumes par statut, priorité et catégorie, délai moyen de résolution, évolution mensuelle) et des statistiques par agent. \\
+BF-13 & Permettre aux adjoints de rédiger des rapports, de les envoyer et à l'administrateur de les marquer comme lus ; un seul rapport envoyé par adjoint et par période. \\
+BF-14 & Prévisualiser, exécuter et documenter l'archivage annuel : confirmation explicite, choix \texttt{CLOTURER}/\texttt{REPORTER}, création de la nouvelle année, conservation intégrale des données et export CSV. \\
+BF-15 & Offrir un second frontend web Angular (TypeScript, RxJS) pour l'administration et la gestion : tableau de bord consolidé, CRUD complet des tickets, utilisateurs, catégories et rapports, archivage et export CSV, sécurité JWT et guards sur le même contrat REST. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Besoins non fonctionnels}
+
+\begin{table}[H]
+\centering
+\caption{Besoins non fonctionnels et exigences associées.}
+\label{tab:besoins-non-fonctionnels}
+\small
+\begin{tabularx}{\textwidth}{@{}L{1.85cm} L{3.3cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Identifiant} & \thd{Exigence} & \thd{Critère de vérification} \\
+\midrule
+BNF-01 & Sécurité & JWT signé HS256, secret d'au moins 32 caractères issu de l'environnement, mots de passe hachés en BCrypt, 401 et 403 au format JSON. \\
+BNF-02 & Intégrité et cohérence & Génération de référence protégée par verrou pessimiste et contrainte d'unicité ; archivage exécuté dans une transaction unique. \\
+BNF-03 & Traçabilité & Chaque changement de statut produit une ligne \texttt{StatusHistory} avec auteur et date ; commentaires horodatés. \\
+BNF-04 & Validation & Toutes les entrées sont validées côté serveur avec Bean Validation et des messages en français. \\
+BNF-05 & Maintenabilité & Séparation en couches, DTO dédiés, services transactionnels, configuration par profils et migrations Flyway. \\
+BNF-06 & Performance perceptible & Pagination serveur, index sur les colonnes de recherche, recherche plein texte simple et chargement infini côté mobile. \\
+BNF-07 & Ergonomie & Application Flutter en Material 3 (navigation par rôle, états explicites) et console web Angular Material 3 (tables denses, formulaires réactifs, navigation latérale, accessibilité clavier). \\
+BNF-08 & Testabilité & Suite exécutable sans PostgreSQL grâce au profil \texttt{test} sous H2 ; tests MockMvc et tests unitaires. \\
+BNF-09 & Déployabilité & JAR exécutable, unité systemd, configuration par variables d'environnement, aucun secret dans le dépôt. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Diagramme de cas d'utilisation global}
+
+Le diagramme de la figure~\ref{fig:cas-utilisation} offre une vue d'ensemble des fonctionnalités attendues et de leurs acteurs. Il identifie un visiteur et quatre rôles métier autour de douze cas d'utilisation : l'authentification, la création d'une demande, la suggestion de catégorie et de priorité, la consultation et le commentaire d'une demande, sa modification tant qu'elle est au statut \texttt{NOUVELLE}, le changement de statut, la consultation du profil, le suivi du tableau de bord, l'attribution d'une demande, la rédaction et l'envoi des rapports, l'archivage annuel ainsi que la gestion des utilisateurs et des catégories. Les cas partagés concernent tous les utilisateurs authentifiés ; les cas de traitement et de pilotage relèvent de l'agent, de l'adjoint et de l'administrateur, tandis que l'archivage et la gestion des référentiels et des comptes sont réservés à l'administrateur.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/diagramme-cas-utilisation.png}
+\caption{Diagramme de cas d'utilisation global de CampusFix (StarUML).}
+\label{fig:cas-utilisation}
+\end{figure}
+
+\begin{encadre}[Lecture du diagramme]
+Tous les acteurs s'authentifient au préalable via le cas \og{} S'authentifier \fg{} (seul accès public). Les associations traduisent les droits principaux ; la matrice des droits de la section~\ref{sec:matrice-droits} précise les cas conditionnels (visibilité, statut du ticket, rôle effectif). Le cas \og{} Suggérer catégorie et priorité \fg{} étend la création d'une demande, ce qui traduit le caractère facultatif de l'assistance. L'interface mobile n'expose pas tous les cas autorisés par l'API : par exemple, l'assignation y est réservée à l'administrateur alors que l'API l'autorise aussi à l'adjoint. Les cas d'utilisation sont indépendants du frontend : Flutter et la console Angular les réalisent avec des parcours adaptés à leurs cibles respectives, les opérations d'administration et de gestion étant pleinement exposées dans la console web.
+\end{encadre}
+
+\section{Description de cas d'utilisation clés}
+
+Deux cas structurants sont détaillés ci-dessous : la création d'une demande, qui met en jeu la génération de référence et l'historique initial, et l'archivage annuel, qui exige une transaction et des choix explicites.
+
+\begin{table}[H]
+\centering
+\caption{Description du cas d'utilisation \og{} Créer une demande \fg{}.}
+\label{tab:uc-creer}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.9cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Élément} & \thd{Description} \\
+\midrule
+Acteurs & \texttt{USER}, \texttt{AGENT} (et tout utilisateur authentifié via l'API). \\
+Préconditions & Utilisateur authentifié et actif ; année académique active non archivée ; catégorie existante. \\
+Scénario nominal & 1. L'utilisateur saisit le titre, la description, la priorité et la catégorie (éventuellement aidé par la suggestion).\newline
+2. Le client envoie \code{POST /api/tickets} avec un DTO validé.\newline
+3. Le service charge l'année active avec un verrou pessimiste et génère la référence \texttt{CF-AAAA-0001}.\newline
+4. Le ticket est créé au statut \texttt{NOUVELLE} avec une première ligne \texttt{StatusHistory} (\texttt{null} $\rightarrow$ \texttt{NOUVELLE}).\newline
+5. Le serveur retourne \texttt{201 Created} et l'en-tête \texttt{Location}. \\
+Exceptions & \texttt{400} si le titre, la description ou la catégorie sont invalides ; \texttt{401} sans jeton valide ; \texttt{404} si la catégorie est introuvable ; \texttt{409} en l'absence d'année active ou si elle est archivée. \\
+Postconditions & Le ticket est persisté, le compteur de l'année est incrémenté, l'historique initial existe. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Description du cas d'utilisation \og{} Archiver l'année académique \fg{}.}
+\label{tab:uc-archiver}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.9cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Élément} & \thd{Description} \\
+\midrule
+Acteur & \texttt{ADMIN} uniquement. \\
+Préconditions & Année active non archivée ; paramètre \texttt{confirmation=true} ; choix \texttt{CLOTURER} ou \texttt{REPORTER}. \\
+Scénario nominal & 1. L'administrateur consulte éventuellement la prévisualisation (\code{GET /api/annees/archivage/previsualisation}).\newline
+2. Il confirme l'opération avec le choix du traitement des tickets non clôturés.\newline
+3. Le service verrouille l'année active, calcule le libellé et les dates de la nouvelle année, puis la crée active avec un compteur à zéro.\newline
+4. Si le choix est \texttt{CLOTURER}, les tickets non clôturés passent à \texttt{CLOTUREE} avec une ligne d'historique.\newline
+5. Si le choix est \texttt{REPORTER}, ils sont rattachés à la nouvelle année avec une nouvelle référence et \texttt{archive=false}.\newline
+6. L'ancienne année passe à \texttt{active=false}, \texttt{archivee=true} et tous ses tickets à \texttt{archive=true}.\newline
+7. Le service retourne les compteurs d'archivage. \\
+Exceptions & \texttt{400} si la confirmation manque ou si le choix est absent/invalide ; \texttt{403} pour tout rôle autre qu'ADMIN ; \texttt{409} si aucune année n'est active, si elle est déjà archivée ou si le libellé de la nouvelle année existe déjà. Toute erreur annule la transaction. \\
+Postconditions & Une nouvelle année est active ; les tickets de l'ancienne année sont archivés, consultables en lecture seule et exportables en CSV ; aucune donnée n'est supprimée. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Règles métier et matrice des droits}
+
+\subsection{Cycle de vie d'un ticket}
+
+Les transitions autorisées par l'implémentation sont récapitulées dans le tableau~\ref{tab:transitions}. Toute transition non listée ou toute transition depuis un ticket clôturé lève une exception métier (\texttt{409 Conflict}). L'entrée dans le statut \texttt{EN\_COURS} exige en outre qu'un agent actif soit assigné au ticket.
+
+\begin{table}[H]
+\centering
+\caption{Transitions de statut autorisées.}
+\label{tab:transitions}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.8cm} L{2.8cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Statut initial} & \thd{Statut cible} & \thd{Condition et effet} \\
+\midrule
+\texttt{NOUVELLE} & \texttt{EN\_COURS} & Agent actif assigné ; ajout dans \texttt{StatusHistory}. \\
+\texttt{NOUVELLE} & \texttt{CLOTUREE} & Clôture directe possible ; ajout dans \texttt{StatusHistory}. \\
+\texttt{EN\_COURS} & \texttt{EN\_ATTENTE} & Mise en attente ; ajout dans \texttt{StatusHistory}. \\
+\texttt{EN\_COURS} & \texttt{CLOTUREE} & Clôture ; ajout dans \texttt{StatusHistory}. \\
+\texttt{EN\_ATTENTE} & \texttt{EN\_COURS} & Reprise avec agent actif assigné ; ajout dans \texttt{StatusHistory}. \\
+\texttt{EN\_ATTENTE} & \texttt{CLOTUREE} & Clôture ; ajout dans \texttt{StatusHistory}. \\
+\texttt{CLOTUREE} & --- & État terminal : aucune transition, lecture seule. \\
+\text{Tout statut} & --- & Un ticket archivé (\texttt{archive=true}) est en lecture seule pour tous. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Visibilité, modification et unicité}
+
+\begin{itemize}
+  \item \textbf{Visibilité des tickets} : un \texttt{USER} ne voit que les tickets dont il est le créateur ; un \texttt{AGENT} voit les tickets qui lui sont assignés et ceux qu'il a créés ; les rôles \texttt{ADJOINT} et \texttt{ADMIN} accèdent à l'ensemble des tickets (l'application mobile n'expose pas la liste des tickets à l'adjoint).
+  \item \textbf{Modification} : le créateur peut modifier son ticket uniquement tant qu'il est au statut \texttt{NOUVELLE}. Un adjoint ou un administrateur peut modifier un ticket non clôturé et non archivé. Un ticket clôturé ou archivé est refusé en \texttt{409 Conflict}.
+  \item \textbf{Suppression} : seul le créateur d'un ticket encore \texttt{NOUVELLE} ou un administrateur peut supprimer un ticket non archivé.
+  \item \textbf{Assignation} : réservée aux rôles de gestion (\texttt{ADJOINT}, \texttt{ADMIN}) ; l'agent cible doit être actif. L'assignation à un même agent est refusée ; un ticket clôturé ou archivé ne peut plus être assigné.
+  \item \textbf{Référence} : format \texttt{CF-AAAA-0001} où \texttt{AAAA} est l'année de début de l'année académique. Le compteur est porté par l'année académique et incrémenté sous verrou pessimiste dans une transaction ; la colonne \texttt{reference} est de plus contrainte unique.
+  \item \textbf{Rapports} : un rapport naît au statut \texttt{BROUILLON}, seul son auteur peut le modifier ou le supprimer. L'envoi le fait passer à \texttt{ENVOYE} ; un seul rapport peut être envoyé par adjoint et par période. L'administrateur le marque ensuite \texttt{LU}.
+  \item \textbf{Archivage} : aucune suppression ; les tickets de l'ancienne année restent consultables en lecture seule et exportables. Le traitement des tickets non clôturés est explicitement choisi par l'administrateur.
+\end{itemize}
+
+\subsection{Matrice des droits}
+\label{sec:matrice-droits}
+
+Le tableau~\ref{tab:matrice-droits} synthétise les droits effectivement appliqués par l'API. Les cellules conditionnelles renvoient aux règles de visibilité et de statut.
+
+\begin{table}[H]
+\centering
+\caption{Matrice des droits effective par rôle.}
+\label{tab:matrice-droits}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm} C{1.55cm} C{1.95cm} C{1.75cm} C{1.75cm}@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Opération} & \thd{\texttt{USER}} & \thd{\texttt{AGENT}} & \thd{\texttt{ADJOINT}} & \thd{\texttt{ADMIN}} \\
+\midrule
+S'authentifier & Oui & Oui & Oui & Oui \\
+Créer une demande & Oui & Oui & Oui$^{*}$ & Oui \\
+Consulter les demandes & Les siennes & Assignées + créées & Toutes (API) & Toutes \\
+Modifier un ticket & Créateur, \texttt{NOUVELLE} & Créateur, \texttt{NOUVELLE} & Non clôturé, non archivé & Non clôturé, non archivé \\
+Supprimer un ticket & Créateur, \texttt{NOUVELLE} & Créateur, \texttt{NOUVELLE} & Non$^{*}$ & Non archivé \\
+Changer le statut & Non & Si assigné & Oui & Oui \\
+Assigner un agent & Non & Non & Oui & Oui \\
+Commenter & Si visible & Si visible & Oui & Oui \\
+Suggestion & Oui & Oui & Oui & Oui \\
+Statistiques globales / agents & Non & Non & Oui & Oui \\
+Rédiger / envoyer un rapport & Non & Non & Oui (ses rapports) & Non$^{**}$ \\
+Gérer catégories et utilisateurs & Non & Non & Non & Oui \\
+Archiver / exporter CSV & Non & Non & Non & Oui \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\begin{minipage}{0.94\textwidth}
+\footnotesize
+$^{*}$ L'API n'interdit pas à un adjoint de créer une demande ou de supprimer un ticket dont il serait le créateur au statut \texttt{NOUVELLE} ; l'interface mobile ne lui propose pas ces écrans.\newline
+$^{**}$ L'administrateur consulte tous les rapports et peut les marquer comme lus ; la rédaction et l'envoi sont réservés au rôle \texttt{ADJOINT}.
+\end{minipage}
+\end{table}
+
+\section{Conclusion}
+
+L'analyse met en évidence un domaine fonctionnel riche, dominé par la traçabilité, la sécurité et la cohérence transactionnelle. Les acteurs et leurs droits sont clairement séparés, les besoins sont numérotés et les règles critiques --- génération de référence, transitions de statut, visibilité, rapports et archivage --- sont explicitées. Le besoin BF-15 traduit l'ouverture vers un second frontend web d'administration, sans modifier le contrat fonctionnel du backend. Le chapitre suivant transforme ces exigences en modèle de conception UML et en architecture logicielle.

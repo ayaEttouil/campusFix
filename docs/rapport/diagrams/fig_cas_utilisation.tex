@@ -1,0 +1,104 @@
+% Diagramme de cas d'utilisation global (paysage)
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  acteur/.pic={
+    \draw[cfgris!85!black, line width=0.8pt] (0,0.38) circle (0.17);
+    \draw[cfgris!85!black, line width=0.8pt] (0,0.21) -- (0,-0.20);
+    \draw[cfgris!85!black, line width=0.8pt] (-0.26,0.04) -- (0.26,0.04);
+    \draw[cfgris!85!black, line width=0.8pt] (0,-0.20) -- (-0.19,-0.52);
+    \draw[cfgris!85!black, line width=0.8pt] (0,-0.20) -- (0.19,-0.52);
+  },
+  uc/.style={
+    draw=cfblue!65!black, fill=cfblue!6, ellipse,
+    minimum width=4.0cm, minimum height=1.15cm, text width=3.55cm,
+    align=center, inner sep=2pt, line width=0.6pt, font=\sffamily\scriptsize
+  },
+  ucAdmin/.style={
+    draw=cfgold!80!black, fill=cfgold!11, ellipse,
+    minimum width=4.0cm, minimum height=1.15cm, text width=3.55cm,
+    align=center, inner sep=2pt, line width=0.6pt, font=\sffamily\scriptsize
+  },
+  actlabel/.style={font=\sffamily\bfseries\scriptsize, text=cfdark, align=center},
+  assocUser/.style={draw=cfblue!65, line width=0.55pt},
+  assocAgent/.style={draw=cfteal!75!black, line width=0.6pt},
+  assocAdjoint/.style={draw=cfpurple!80!black, line width=0.6pt},
+  assocAdmin/.style={draw=cfgold!85!black, line width=0.6pt},
+  assocVisiteur/.style={draw=cfgris!80, line width=0.55pt}
+]
+
+% Limite du système
+\filldraw[fill=cfbg, draw=cfblue!45, rounded corners=8pt, line width=0.8pt]
+  (-6.65,-5.15) rectangle (7.45,6.25);
+\node[font=\sffamily\bfseries\small, text=cfblue, anchor=north west] at (-6.4,6.1) {Système CampusFix};
+
+% Acteurs (dessinés en premier, les associations passent derrière)
+\coordinate (Vis) at (-9.85,4.95);
+\coordinate (UserA) at (-9.85,2.1);
+\coordinate (AgentA) at (-9.85,-2.1);
+\coordinate (AdjointA) at (9.9,3.0);
+\coordinate (AdminA) at (9.9,-2.2);
+
+\pic at (Vis) {acteur};
+\node[actlabel, anchor=north] at ($(Vis)+(0,-0.62)$) {Visiteur};
+\pic at (UserA) {acteur};
+\node[actlabel, anchor=north] at ($(UserA)+(0,-0.62)$) {Utilisateur\\\textnormal{(USER)}};
+\pic at (AgentA) {acteur};
+\node[actlabel, anchor=north] at ($(AgentA)+(0,-0.62)$) {Agent\\\textnormal{(AGENT)}};
+\pic at (AdjointA) {acteur};
+\node[actlabel, anchor=north] at ($(AdjointA)+(0,-0.62)$) {Adjoint\\\textnormal{(ADJOINT)}};
+\pic at (AdminA) {acteur};
+\node[actlabel, anchor=north] at ($(AdminA)+(0,-0.62)$) {Administrateur\\\textnormal{(ADMIN)}};
+
+% Cas d'utilisation --- colonne gauche
+\node[uc] (ucA) at (-4.2,4.95) {S'authentifier};
+\node[uc] (ucB) at (-4.2,3.1) {Créer une demande};
+\node[uc] (ucC) at (-4.2,1.25) {Consulter / commenter\\une demande};
+\node[uc] (ucD) at (-4.2,-0.6) {Suggérer catégorie\\et priorité};
+\node[uc] (ucE) at (-4.2,-2.45) {Modifier sa demande\\tant qu'elle est NOUVELLE};
+
+% Cas d'utilisation --- colonne centrale
+\node[uc] (ucF) at (0.4,2.15) {Changer le statut\\d'un ticket};
+\node[uc] (ucG) at (0.4,0.35) {Assigner un ticket\\à un agent actif};
+
+% Cas d'utilisation --- colonne droite
+\node[uc] (ucH) at (5.0,4.95) {Consulter les\\statistiques};
+\node[uc] (ucI) at (5.0,3.1) {Rédiger et envoyer\\un rapport};
+\node[ucAdmin] (ucJ) at (5.0,1.25) {Marquer un rapport\\comme lu};
+\node[ucAdmin] (ucK) at (5.0,-0.6) {Gérer les catégories\\et les utilisateurs};
+\node[ucAdmin] (ucL) at (5.0,-2.45) {Archiver l'année\\et exporter en CSV};
+
+% Associations (calque d'arrière-plan pour limiter la gêne visuelle)
+\begin{scope}[on background layer]
+  \draw[assocVisiteur] (Vis) -- (ucA);
+  \draw[assocUser] (UserA) -- (ucB);
+  \draw[assocUser] (UserA) -- (ucC);
+  \draw[assocUser] (UserA) -- (ucD);
+  \draw[assocUser] (UserA) -- (ucE);
+
+  \draw[assocAgent] (AgentA) -- (ucB);
+  \draw[assocAgent] (AgentA) -- (ucC);
+  \draw[assocAgent] (AgentA) -- (ucD);
+  \draw[assocAgent] (AgentA) -- (ucF);
+
+  \draw[assocAdjoint] (AdjointA) -- (ucH);
+  \draw[assocAdjoint] (AdjointA) -- (ucI);
+  \draw[assocAdjoint] (AdjointA) -- (ucF);
+  \draw[assocAdjoint] (AdjointA) -- (ucG);
+
+  \draw[assocAdmin] (AdminA) -- (ucH);
+  \draw[assocAdmin] (AdminA) -- (ucJ);
+  \draw[assocAdmin] (AdminA) -- (ucK);
+  \draw[assocAdmin] (AdminA) -- (ucL);
+  \draw[assocAdmin] (AdminA) -- (ucF);
+  \draw[assocAdmin] (AdminA) -- (ucG);
+\end{scope}
+
+% Note de lecture
+\node[
+  draw=cfgris!35, fill=white, rounded corners=2.5pt,
+  text width=12.35cm, align=left, inner sep=4pt, font=\sffamily\tiny
+] at (0.4,-4.02) {
+  \textbf{Lecture.} Tous les acteurs s'authentifient via \og S'authentifier \fg{} (seul accès public). Les cas partagés (consulter, commenter, suggérer) restent soumis aux règles de visibilité et de rôle détaillées dans la matrice des droits. Les cas dorés sont réservés à l'ADMIN.
+};
+
+\end{tikzpicture}

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="680" viewBox="0 0 1400 680">
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+      .p-title { font-size: 14px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+      .lifeline { stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 5 5; }
+      .msg { stroke: #334155; stroke-width: 1.9; fill: none; marker-end: url(#arr); }
+      .ret { stroke: #64748b; stroke-width: 1.7; fill: none; stroke-dasharray: 6 5; marker-end: url(#arrRet); }
+      .label { font-size: 12.2px; font-weight: 600; fill: #1f2c45; text-anchor: middle; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+      .note { font-size: 11.5px; fill: #64748b; text-anchor: middle; }
+    </style>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8.5" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3.5 L0,7 Z" fill="#334155"/>
+    </marker>
+    <marker id="arrRet" markerWidth="10" markerHeight="10" refX="8.5" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3.5 L0,7" fill="none" stroke="#64748b" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="680" fill="#ffffff"/>
+
+  <!-- Lignes de vie -->
+  <line class="lifeline" x1="105" y1="68" x2="105" y2="640"/>
+  <line class="lifeline" x1="335" y1="68" x2="335" y2="640"/>
+  <line class="lifeline" x1="565" y1="68" x2="565" y2="640"/>
+  <line class="lifeline" x1="795" y1="68" x2="795" y2="640"/>
+  <line class="lifeline" x1="1025" y1="68" x2="1025" y2="640"/>
+  <line class="lifeline" x1="1255" y1="68" x2="1255" y2="640"/>
+
+  <!-- Participants -->
+  <g>
+    <rect x="15" y="20" width="180" height="48" rx="9" fill="#1b3a8a"/>
+    <text class="p-title" x="105" y="50">Utilisateur</text>
+
+    <rect x="245" y="20" width="180" height="48" rx="9" fill="#9a7b14"/>
+    <text class="p-title" x="335" y="50">Flutter / Angular</text>
+
+    <rect x="475" y="20" width="180" height="48" rx="9" fill="#0f766e"/>
+    <text class="p-title" x="565" y="50">Nginx</text>
+
+    <rect x="705" y="20" width="180" height="48" rx="9" fill="#7c3aed"/>
+    <text class="p-title" x="795" y="50">TicketController</text>
+
+    <rect x="935" y="20" width="180" height="48" rx="9" fill="#2563eb"/>
+    <text class="p-title" x="1025" y="50">TicketService</text>
+
+    <rect x="1165" y="20" width="180" height="48" rx="9" fill="#b45309"/>
+    <text class="p-title" x="1255" y="50">PostgreSQL</text>
+  </g>
+
+  <!-- Messages -->
+  <line class="msg" x1="105" y1="112" x2="335" y2="112"/>
+  <text class="label" x="220" y="104">saisit la description du problème</text>
+
+  <line class="msg" x1="335" y1="148" x2="565" y2="148"/>
+  <text class="label" x="450" y="140">POST /api/tickets/suggestion</text>
+
+  <line class="msg" x1="565" y1="184" x2="795" y2="184"/>
+  <text class="label" x="680" y="176">proxy /api/tickets/suggestion</text>
+
+  <line class="msg" x1="795" y1="220" x2="1025" y2="220"/>
+  <text class="label" x="910" y="212">suggerer(description)</text>
+
+  <line class="ret" x1="1025" y1="256" x2="795" y2="256"/>
+  <text class="label" x="910" y="248">{ catégorie, priorité }</text>
+
+  <line class="ret" x1="795" y1="292" x2="335" y2="292"/>
+  <text class="label" x="565" y="284">200 OK — proposition (via Nginx)</text>
+
+  <line class="msg" x1="105" y1="328" x2="335" y2="328"/>
+  <text class="label" x="220" y="320">valide et soumet la demande</text>
+
+  <line class="msg" x1="335" y1="364" x2="565" y2="364"/>
+  <text class="label" x="450" y="356">POST /api/tickets + JWT</text>
+
+  <line class="msg" x1="565" y1="400" x2="795" y2="400"/>
+  <text class="label" x="680" y="392">proxy requête authentifiée</text>
+
+  <line class="msg" x1="795" y1="436" x2="1025" y2="436"/>
+  <text class="label" x="910" y="428">creer(TicketRequest)</text>
+
+  <line class="msg" x1="1025" y1="472" x2="1255" y2="472"/>
+  <text class="label" x="1140" y="464">findActiveForUpdate() + save(...)</text>
+
+  <line class="ret" x1="1255" y1="508" x2="1025" y2="508"/>
+  <text class="label" x="1140" y="500">ticket persisté (id, référence)</text>
+
+  <line class="ret" x1="1025" y1="544" x2="795" y2="544"/>
+  <text class="label" x="910" y="536">TicketResponse (201)</text>
+
+  <line class="ret" x1="795" y1="580" x2="335" y2="580"/>
+  <text class="label" x="565" y="572">201 Created — demande créée</text>
+
+  <line class="ret" x1="335" y1="616" x2="105" y2="616"/>
+  <text class="label" x="220" y="608">affiche la demande créée</text>
+
+  <text class="note" x="700" y="655" font-weight="600">JWT vérifié par filtre avant le contrôleur  •  suggestion automatique : catégorie + priorité  •  persistance transactionnelle</text>
+</svg>

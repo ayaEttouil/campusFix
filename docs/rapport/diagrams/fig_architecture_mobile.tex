@@ -1,0 +1,89 @@
+% Architecture de l'application Flutter (feature-first)
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  platformbox/.style={
+    draw=#1!85!black, fill=#1!8!white, rounded corners=3pt,
+    text width=9.7cm, align=left, inner sep=6pt, line width=0.6pt
+  },
+  featurebox/.style={
+    draw=#1!80!black, fill=#1!8!white, rounded corners=3pt,
+    text width=8.95cm, align=left, inner sep=5pt, line width=0.55pt
+  },
+  corebox/.style={
+    draw=cfgris!45, fill=white, rounded corners=2.5pt,
+    text width=2.95cm, align=left, inner sep=4pt, line width=0.45pt,
+    font=\sffamily\tiny
+  },
+  flowboth/.style={{Latex[length=2mm,width=1.5mm]}-{Latex[length=2mm,width=1.5mm]}, draw=cfblue!80!black, line width=0.8pt},
+  dashlink/.style={-{Latex[length=1.8mm,width=1.4mm]}, draw=cfgris!75, dashed, line width=0.6pt},
+  container/.style={draw=cfblue!35, fill=cfbg, rounded corners=5pt, line width=0.7pt}
+]
+
+% API et couche réseau
+\node[platformbox=cfblue] (api) at (-1.2,7.25) {
+  \textbf{API REST CampusFix --- Spring Boot 3.5.9}\hfill\textcolor{cfgris}{JSON \textbullet{} JWT Bearer \textbullet{} rôles}
+};
+
+\node[platformbox=cfteal] (network) at (-1.2,5.72) {
+  \textbf{\code{core/network} --- transport et session}\\[1pt]
+  \code{Dio} 5.11 \textbullet{} \code{AuthInterceptor} (Bearer, 401 $\rightarrow$ purge du jeton) \textbullet{} \code{ApiClient} \textbullet{} \code{TokenStorage} (stockage sécurisé) \textbullet{} \code{SessionEvents}
+};
+
+% Conteneur des features
+\node[container, minimum width=10.2cm, minimum height=7.5cm] (features) at (-1.25,0.15) {};
+\node[font=\sffamily\bfseries\scriptsize, text=cfblue, anchor=north west] at (-6.2,3.5) {\code{features/} --- architecture feature-first};
+\node[font=\sffamily\tiny, text=cfgris, anchor=north east] at (3.7,3.5) {1 feature = \code{data} + \code{application} + \code{presentation}};
+
+\node[featurebox=cfblue] (presentation) at (-1.25,2.35) {
+  \textbf{\code{presentation/}} \textcolor{cfgris}{--- écrans et widgets Material 3}\\
+  \code{LoginScreen}, \code{TicketsListScreen}, \code{TicketDetailScreen}, \code{TicketFormScreen}, \code{DashboardScreen}, \code{RapportsScreen}, \code{AdminScreen}, \code{ProfileScreen}
+};
+\node[featurebox=cfgreen] (application) at (-1.25,0.72) {
+  \textbf{\code{application/}} \textcolor{cfgris}{--- état et orchestration (Riverpod 3.5)}\\
+  providers, \code{Notifier} (\code{AuthController}, \code{TicketsController}), états immuables, filtres, pagination et actions
+};
+\node[featurebox=cfgold] (data) at (-1.25,-0.98) {
+  \textbf{\code{data/}} \textcolor{cfgris}{--- accès au backend et modèles}\\
+  repositories (\code{AuthRepository}, \code{TicketsRepository}, \code{RapportsRepository}, \code{AdminRepository}\ldots), modèles Dart, parsing JSON tolérant et \code{ApiException}
+};
+\node[
+  draw=cfgris!35, fill=white, rounded corners=2pt, inner sep=4pt,
+  font=\sffamily\tiny, text width=8.95cm, align=left
+] (featuresfooter) at (-1.25,-2.85) {
+  \textbf{Modules métier :} \code{auth} \textbullet{} \code{tickets} \textbullet{} \code{comments} \textbullet{} \code{dashboard} \textbullet{} \code{rapports} \textbullet{} \code{admin} \textbullet{} \code{profile}
+};
+
+% Flèches internes aux features
+\draw[flowboth] (data.north) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {résultats / erreurs} (application.south);
+\draw[flowboth] (application.north) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {état / actions} (presentation.south);
+
+% Colonne core transverse
+\node[
+  draw=cfgris!55, dashed, rounded corners=4pt, fill=cfbg,
+  minimum width=3.65cm, minimum height=7.5cm
+] (corecontainer) at (6.28,0.15) {};
+\node[font=\sffamily\bfseries\scriptsize, text=cfblue, anchor=north] at (6.28,3.5) {\code{core/} transverse};
+
+\node[corebox, anchor=north] (router) at (6.28,3.12) {
+  \textbf{\code{core/router}}\\
+  \code{go\_router} 18.1 : routes par rôle, redirections, \code{RoleShell} et gardes d'accès.
+};
+\node[corebox, anchor=north] (theme) at (6.28,1.62) {
+  \textbf{\code{core/theme}}\\
+  Material 3 (\code{material\_ui}), jetons de couleur, police Inter, typographie et composants.
+};
+\node[corebox, anchor=north] (utils) at (6.28,0.14) {
+  \textbf{\code{core/utils}}\\
+  \code{Validators}, formatage des dates en français, utilitaires partagés.
+};
+\node[corebox, anchor=north] (config) at (6.28,-1.22) {
+  \textbf{\code{core/config}}\\
+  \code{Env} : \code{API\_BASE\_URL} injectée au build, délais réseau.
+};
+
+% Liaisons
+\draw[flowboth] (api.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {requêtes REST / réponses JSON} (network.north);
+\draw[flowboth] (network.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {repositories $\rightarrow$ \code{ApiClient}} (features.north);
+\draw[dashlink] (corecontainer.west) -- (features.east);
+
+\end{tikzpicture}

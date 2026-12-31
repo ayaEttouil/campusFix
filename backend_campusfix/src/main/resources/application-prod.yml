@@ -27,6 +27,7 @@ app:
   initial-data:
     enabled: false
     seed-sample-data: false
+    seed-new-dataset: false
 
 logging:
   level:

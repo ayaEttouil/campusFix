@@ -1,0 +1,47 @@
+% Séquence 1 : authentification JWT
+\begingroup
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[font=\sffamily\scriptsize, >={Latex[length=2.0mm,width=1.45mm]}]
+  % Participants
+  \node[seqparticipant, text width=2.38cm] (p1) at (-6.9,0.55) {Utilisateur};
+  \node[seqparticipant, text width=2.38cm] (p2) at (-4.14,0.55) {Frontend\\{\tiny Flutter / Angular}};
+  \node[seqparticipant, text width=2.38cm] (p3) at (-1.38,0.55) {AuthController};
+  \node[seqparticipant, text width=2.38cm] (p4) at (1.38,0.55) {AuthService};
+  \node[seqparticipant, text width=2.38cm] (p5) at (4.14,0.55) {UserDetails\\Service};
+  \node[seqparticipant, text width=2.38cm] (p6) at (6.9,0.55) {JwtService};
+
+  \foreach \x in {-6.9,-4.14,-1.38,1.38,4.14,6.9}
+    \draw[seqlifeline] (\x,0) -- (\x,-14.1);
+
+  % Messages
+  \draw[seqmsg] (-6.9,-1.05) -- node[seqlabel, above=2pt, text width=2.6cm] {saisit email\\et mot de passe} (-4.14,-1.05);
+  \draw[seqmsg] (-4.14,-2.0) -- node[seqlabel, above=2pt, text width=2.85cm] {POST /api/auth/login\\\{email, motDePasse\}} (-1.38,-2.0);
+  \draw[seqmsg] (-1.38,-2.95) -- node[seqlabel, above=2pt, text width=2.85cm] {connecter(LoginRequest)} (1.38,-2.95);
+  \draw[seqmsg] (1.38,-3.9) -- node[seqlabel, above=2pt, text width=2.85cm] {authenticate(email,\\mot de passe)} (4.14,-3.9);
+
+  % Auto-appel UserDetailsService
+  \draw[seqmsg] (4.14,-4.75) -- ++(0.45,0) -- ++(0,-0.55) -- (4.14,-5.3);
+  \node[seqself, anchor=west, text width=2.23cm] at (4.64,-5.02) {charger l'utilisateur\\et vérifier le BCrypt};
+
+  \draw[seqreturn] (4.14,-5.78) -- node[seqlabel, above=2pt, text width=3.1cm] {CampusFixUserDetails\\+ autorités} (1.38,-5.78);
+  \draw[seqmsg] (1.38,-6.78) -- node[seqlabel, above=2pt, text width=3.1cm] {genererToken(details)} (6.9,-6.78);
+  \draw[seqreturn] (6.9,-7.78) -- node[seqlabel, above=2pt, text width=3.3cm] {JWT signé HS256\\sub, uid, role, nom, exp} (1.38,-7.78);
+  \draw[seqreturn] (1.38,-8.88) -- node[seqlabel, above=2pt, text width=3.0cm] {LoginResponse\\token, rôle, expiration, profil} (-1.38,-8.88);
+  \draw[seqreturn] (-1.38,-9.93) -- node[seqlabel, above=2pt, text width=2.85cm] {200 OK : JWT + rôle + profil} (-4.14,-9.93);
+
+  % Auto-appel Flutter
+  \draw[seqmsg] (-4.14,-10.93) -- ++(0.45,0) -- ++(0,-0.58) -- (-4.14,-11.51);
+  \node[seqself, anchor=west, text width=2.2cm] at (-3.64,-11.22) {stockage sécurisé\\du jeton + état\\authentifié};
+
+  \draw[seqreturn] (-4.14,-12.25) -- node[seqlabel, above=2pt, text width=2.65cm] {redirection vers\\l'espace du rôle} (-6.9,-12.25);
+
+  % Notes
+  \node[seqnote, anchor=north west, text width=7.25cm] at (-8.0,-13.0) {
+    \textbf{Échec de connexion.} Toute \code{AuthenticationException} est convertie en \code{AuthentificationException} puis traitée par le \code{GlobalExceptionHandler} : réponse HTTP 401 au format \code{ErreurResponse} (message : \og{} Email ou mot de passe incorrect. \fg{}).
+  };
+  \node[seqnote, anchor=north east, text width=6.55cm] at (8.0,-13.0) {
+    \textbf{Requêtes suivantes.} Le \code{JwtAuthenticationFilter} lit l'en-tête \code{Authorization: Bearer}, recharge l'utilisateur, vérifie la signature et l'expiration, puis alimente le \code{SecurityContext} avant le contrôleur.
+  };
+\end{tikzpicture}
+\endgroup

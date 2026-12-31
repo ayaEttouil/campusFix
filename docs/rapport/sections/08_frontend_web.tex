@@ -1,0 +1,333 @@
+\chapter{Frontend web Angular : console d'administration}
+\label{chap:web}
+
+\section{Positionnement du second frontend}
+
+CampusFix repose sur une architecture \emph{bi-frontend} : deux interfaces distinctes consomment la même API REST Spring Boot, sans duplication des règles métier. L'application Flutter, présentée au chapitre~\ref{chap:mobile}, cible les parcours mobiles et web de terrain : déclarer un incident, suivre ses demandes, commenter et consulter un tableau de bord adapté au rôle. La console web Angular complète ce dispositif pour les usages d'administration et de gestion sur grand écran : pilotage consolidé, tables denses, formulaires CRUD complets, gestion des référentiels, des rapports et de l'archivage annuel.
+
+Cette séparation des clients répond à une différence d'usage plutôt qu'à une différence de domaine. Un étudiant déclare un incident depuis son téléphone ; un agent traite ses tickets sur mobile ou sur le Web ; un adjoint et un administrateur ont besoin de listes filtrables, de formulaires de gestion et d'indicateurs consolidés qu'un écran de téléphone restitue moins efficacement. Les deux frontends partagent donc le même contrat REST, les mêmes rôles (\texttt{USER}, \texttt{AGENT}, \texttt{ADJOINT}, \texttt{ADMIN}) et les mêmes règles de sécurité. Le backend demeure l'unique source de vérité : la console Angular n'accède à aucune donnée en dehors des endpoints publics de l'API et n'applique aucune règle de visibilité ou de transition de son propre chef.
+
+\begin{encadre}[Statut du volet Angular]
+Le socle livré et validé comprend le backend Spring Boot (64 tests) et l'application Flutter (93 tests). Le présent chapitre formalise la conception et l'intégration du second frontend Angular : architecture applicative, routage et guards, sécurité JWT, services réactifs RxJS, parcours CRUD, maquette de référence et chaîne de construction. Il s'agit de l'architecture cible du frontend web, spécifiée sur le contrat d'API existant sans modification du backend ; sa mise en \oe{}uvre constitue la prochaine étape du volet web.
+\end{encadre}
+
+La figure~\ref{fig:archi-globale} situe les deux frontends dans l'architecture d'ensemble. Les clients accèdent au système via Nginx, qui sert les interfaces statiques et proxifie les requêtes \code{/api/...} vers Spring Boot. Ce point d'entrée unique maintient les deux frontends sur la même origine en production, ce qui simplifie la politique CORS et la gestion du jeton JWT.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{diagrams/fig_architecture_globale}}
+\caption{Architecture bi-frontend de CampusFix : Flutter et Angular partagent la même API REST.}
+\label{fig:archi-globale}
+\end{figure}
+
+Le tableau~\ref{tab:comparatif-frontends} résume la complémentarité des deux clients. Les fonctions sont volontairement réparties selon la cible : les parcours nomades et le suivi quotidien restent dans Flutter ; la gestion intensive, l'administration et le pilotage sur grand écran sont confiés à Angular.
+
+\begin{table}[H]
+\centering
+\caption{Complémentarité des deux frontends CampusFix.}
+\label{tab:comparatif-frontends}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.35cm} L{5.6cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Critère} & \thd{Flutter --- mobile et terrain} & \thd{Angular --- console d'administration} \\
+\midrule
+Cibles & Android (APK) et Flutter Web & Navigateurs de bureau (SPA) \\
+Langage & Dart 3.14 & TypeScript 5.6 \\
+Rôles & Tous les rôles authentifiés & ADJOINT et ADMIN ; AGENT pour le traitement des tickets \\
+État & Riverpod : providers, \code{Notifier} & Services RxJS : \code{BehaviorSubject}, opérateurs \\
+Navigation & \code{go\_router}, \code{RoleShell}, gardes de rôle & Angular Router, \code{authGuard}, \code{roleGuard}, routes lazy \\
+Formulaires & Widgets Material 3, validateurs locaux & Reactive Forms typés, contrôles et erreurs par champ \\
+Pilotage & Tableau de bord graphique adapté au rôle & Dashboard consolidé : KPI, statistiques globales et par agent \\
+CRUD & Création et suivi des demandes, administration partielle & CRUD complet : tickets, utilisateurs, catégories, rapports \\
+Archivage & Prévisualisation et confirmation sur mobile & Prévisualisation, archivage, années et export CSV \\
+Sécurité & Dio, intercepteur JWT, stockage sécurisé & \code{HttpClient}, intercepteurs JWT, guards, \code{sessionStorage} \\
+Livraison & APK Android et dossier web Flutter & Build statique Angular servi par Nginx sous \code{/admin} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Stack technique et dépendances}
+
+La console Angular est une application monopage (SPA) développée avec Angular 19 et TypeScript 5.6 en mode strict. Le tableau~\ref{tab:stack-web} récapitule les bibliothèques retenues pour la cible. Les versions sont alignées sur une même génération d'outillage afin d'éviter les incompatibilités entre le framework, Angular Material et la CLI.
+
+\begin{table}[H]
+\centering
+\caption{Stack technique du frontend web Angular (cible).}
+\label{tab:stack-web}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.7cm} L{2.6cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Composant} & \thd{Version} & \thd{Usage dans la console} \\
+\midrule
+Angular & 19.2 & Framework SPA : composants standalone, routeur, injection de dépendances, formulaires réactifs. \\
+TypeScript & 5.6 & Typage strict des modèles, DTO, services et formulaires. \\
+RxJS & 7.8 & Programmation réactive : flux de filtres, recherche, pagination, cache et gestion d'erreurs. \\
+Angular Material & 19.2 & Composants d'interface Material 3 : tableaux, dialogues, menus, notifications, mise en page responsive. \\
+Chart.js / ng2-charts & 4.4 / 8.0 & Graphiques du tableau de bord (barres, anneaux, évolution mensuelle). \\
+Angular CLI & 19.2 & Développement, tests, lint, build de production et budgets de taille. \\
+Node.js / npm & 22 LTS / 10 & Outillage de construction et d'intégration continue. \\
+Jasmine / Karma & 5.x / 6.x & Tests unitaires et tests de composants. \\
+Playwright & Cible & Tests de bout en bout des parcours critiques (connexion, CRUD, archivage). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le choix d'Angular s'appuie sur la structure attendue d'une console d'administration : typage fort des contrats d'API, routage déclaratif avec gardes, formulaires réactifs, injection de dépendances et bibliothèque de composants mature. TypeScript permet de modéliser précisément les réponses du backend (\code{TicketResponse}, \code{UtilisateurResponse}, \code{PageResponse<T>}, \code{ErreurResponse}) et de détecter à la compilation les incohérences de champs. RxJS apporte les opérateurs nécessaires aux listes pilotées par des filtres et à la composition d'appels statistiques. Angular Material fournit les tables, paginateurs, dialogues et notifications, personnalisés par un thème unique reprenant l'identité CampusFix : bleu \code{\#1B3A8A}, or \code{\#C9A227}, fond clair \code{\#F5F7FA} et police Inter.
+
+\section{Architecture applicative Angular}
+
+L'application est organisée en composants standalone regroupés par fonctionnalité, avec un noyau \code{core} pour la sécurité et l'accès réseau et un dossier \code{shared} pour les éléments d'interface réutilisables. La figure~\ref{fig:archi-web} présente les couches applicatives et leurs dépendances.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{diagrams/fig_architecture_web}}
+\caption{Architecture applicative du frontend web Angular.}
+\label{fig:archi-web}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Présentation (\code{features/})} : chaque fonctionnalité expose ses pages et composants standalone, chargés paresseusement par le routeur. Les composants consomment les services de feature et n'appellent jamais \code{HttpClient} directement.
+  \item \textbf{État et orchestration} : les services de feature exposent des flux RxJS (état de chargement, filtres, page courante, résultats) et composent les appels API. Cette couche reste sans logique métier serveur : elle gère l'expérience utilisateur, la pagination, les messages d'erreur et les optimisations réseau.
+  \item \textbf{Accès à l'API (\code{core/http})} : des services typés par domaine encapsulent les URLs, les paramètres de requête et le mapping des réponses. La configuration \code{environment.apiBaseUrl = '/api'} garantit qu'aucune adresse de backend n'est codée en dur dans les composants.
+  \item \textbf{Sécurité (\code{core/auth})} : le service d'authentification, les guards et les intercepteurs forment une chaîne transverse. Le jeton est ajouté aux requêtes, les réponses 401 et 403 sont traitées de manière centralisée et les routes sont protégées avant activation.
+  \item \textbf{Éléments partagés (\code{shared/})} : tableau générique paginé, badges de statut et de priorité, boîte de confirmation, en-tête de page, pipes de formatage et thème Angular Material 3 assurent la cohérence visuelle de la console.
+\end{itemize}
+
+\needspace{9cm}
+\begin{lstlisting}[style=cfjson,caption={Arborescence cible du frontend Angular.},label={lst:arbo-web}]
+src/app/
+  app.config.ts          provideRouter, provideHttpClient(withInterceptors(...))
+  app.routes.ts          routes lazy, guards et redirections
+  core/
+    auth/                AuthService, authGuard, roleGuard,
+                         authInterceptor, errorInterceptor, session.store.ts
+    http/                TicketApiService, UserApiService, CategoryApiService,
+                         ReportApiService, ArchiveApiService, DashboardApiService
+    models/              Role, Ticket, Utilisateur, PageResponse<T>, ErreurResponse
+    config/              environment.ts (apiBaseUrl = '/api')
+  shared/                DataTable, StatusBadge, ConfirmDialog, PageHeader, theme
+  features/
+    auth/                LoginPage
+    dashboard/           DashboardPage, KpiCard, ChartCard
+    tickets/             TicketListPage, TicketDetailPage, TicketFormPage
+    users/               UserListPage, UserFormDialog
+    categories/          CategoryListPage, CategoryFormDialog
+    reports/             ReportListPage, ReportFormPage
+    archive/             ArchivePage, ArchivePreviewDialog
+    profile/             ProfilePage
+\end{lstlisting}
+
+Le fichier \code{app.config.ts} active le routeur et \code{HttpClient} avec les intercepteurs fonctionnels :
+\code{provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))}. Les routes de fonctionnalités utilisent \code{loadComponent} afin de ne charger que le code nécessaire au parcours courant. Les modèles TypeScript reprennent les noms et les types des DTO du backend, ce qui réduit les erreurs de mapping et facilite la détection des évolutions de contrat.
+
+\section{Routage, guards et sécurité}
+
+\subsection{Cartographie des routes}
+
+Le routeur Angular reprend les espaces par rôle déjà appliqués par l'API. Le tableau~\ref{tab:routes-web} décrit les routes principales, leur protection et les rôles concernés. Toutes les routes protégées sont évaluées par \code{authGuard}, puis par \code{roleGuard} lorsque la route déclare des rôles attendus dans \code{data.roles}.
+
+\begin{table}[htbp]
+\centering
+\caption{Routes principales de la console Angular et contrôle d'accès.}
+\label{tab:routes-web}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.75cm} L{3.55cm} L{3.45cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Route} & \thd{Composant (lazy)} & \thd{Protection} & \thd{Fonction et rôles} \\
+\midrule
+\smallcode{/login} & \smallcode{LoginPage} & Public & Connexion, retour vers l'URL demandée. \\
+\smallcode{/dashboard} & \smallcode{DashboardPage} & \smallcode{authGuard} + \smallcode{roleGuard} & KPI, statistiques globales et par agent : ADMIN, ADJOINT. \\
+\smallcode{/tickets} & \smallcode{TicketListPage} & \smallcode{authGuard} & Liste filtrée et paginée selon la visibilité du rôle. \\
+\smallcode{/tickets/nouveau} & \smallcode{TicketFormPage} & \smallcode{authGuard} & Création d'une demande avec suggestion ; rôles autorisés par l'API. \\
+\smallcode{/tickets/:id} & \smallcode{TicketDetailPage} & \smallcode{authGuard} & Détail, historique, commentaires, assignation et statut selon les droits. \\
+\smallcode{/utilisateurs} & \smallcode{UserListPage} & \smallcode{roleGuard} & CRUD des comptes, activation et réinitialisation du mot de passe : ADMIN. \\
+\smallcode{/categories} & \smallcode{CategoryListPage} & \smallcode{roleGuard} & Création, renommage et suppression : ADMIN. \\
+\smallcode{/rapports} & \smallcode{ReportListPage} & \smallcode{roleGuard} & Rédaction, envoi, lecture et marquage LU : ADJOINT, ADMIN. \\
+\smallcode{/archivage} & \smallcode{ArchivePage} & \smallcode{roleGuard} & Prévisualisation, archivage, années et export CSV : ADMIN. \\
+\smallcode{/profil} & \smallcode{ProfilePage} & \smallcode{authGuard} & Profil et déconnexion : tout utilisateur authentifié. \\
+\smallcode{**} & Redirection & --- & Redirection vers \smallcode{/login} ou \smallcode{/dashboard}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Jeton JWT, intercepteurs et stockage}
+
+La console ne met en \oe{}uvre aucun mécanisme d'authentification propre : elle appelle \code{POST /api/auth/login}, reçoit le jeton JWT et le profil, puis joint le jeton à chaque requête protégée. Le jeton est conservé en mémoire dans \code{AuthService} pour la session courante et dupliqué dans \code{sessionStorage} afin de survivre à un rechargement de page, puis purgé à la déconnexion, à l'expiration ou sur réponse \code{401}. Le stockage persistant \code{localStorage} est volontairement écarté pour limiter l'exposition en cas de faille XSS. Aucun jeton n'est journalisé ni placé dans l'URL.
+
+Deux intercepteurs fonctionnels encapsulent le comportement transverse. \code{authInterceptor} ajoute l'en-tête \code{Authorization: Bearer <JWT>} sauf pour la route de connexion ; \code{errorInterceptor} convertit les erreurs en messages compréhensibles, purge la session et redirige vers \code{/login?returnUrl=...} sur \code{401}, et affiche un message d'accès refusé sur \code{403} sans déconnecter l'utilisateur. Le code~\ref{lst:angular-interceptor} illustre ces deux mécanismes.
+
+\needspace{7.2cm}
+\begin{lstlisting}[style=cfjson,caption={Intercepteur JWT et guard de rôle (extraits TypeScript).},label={lst:angular-interceptor}]
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  if (auth.jeton && !req.url.endsWith('/auth/login')) {
+    req = req.clone({ setHeaders: { Authorization: 'Bearer ' + auth.jeton } });
+  }
+  return next(req);
+};
+
+export const roleGuard: CanActivateFn = (route) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const roles = route.data['roles'] as Role[] | undefined;
+  if (!auth.estConnecte()) {
+    return router.createUrlTree(['/login'], { queryParams: { returnUrl: router.url } });
+  }
+  if (roles && !roles.includes(auth.role)) {
+    return router.createUrlTree(['/dashboard']);
+  }
+  return true;
+};
+\end{lstlisting}
+
+Les guards améliorent l'expérience de navigation mais ne constituent pas la frontière de sécurité : le backend continue d'appliquer \code{@PreAuthorize} sur chaque endpoint et les vérifications de visibilité dans la couche service. Si un utilisateur modifie l'URL ou les données d'une route, l'API refusera l'opération avec \code{403} ou \code{409}. En complément, le déploiement Nginx applique une politique de sécurité HTTP (HTTPS, en-têtes \code{X-Content-Type-Options}, \code{X-Frame-Options}, \code{Referrer-Policy} et CSP adaptée aux ressources de l'application) et le backend limite les origines CORS en développement ; en production, les deux frontends et l'API partagent la même origine.
+
+\section{Services réactifs et programmation RxJS}
+
+Les listes de la console sont pilotées par des flux : recherche textuelle, filtres de statut, de priorité et de catégorie, page courante et taille de page. Plutôt que d'enchaîner des appels impératifs, les services composent les événements de l'interface avec les opérateurs RxJS. Le tableau~\ref{tab:rxjs} récapitule les opérateurs utilisés et leur rôle dans la console.
+
+\begin{table}[H]
+\centering
+\caption{Opérateurs RxJS et usages dans la console Angular.}
+\label{tab:rxjs}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Opérateur} & \thd{Usage dans la console} \\
+\midrule
+\code{debounceTime(300)}, \code{distinctUntilChanged} & Temporisation de la recherche de tickets et d'utilisateurs ; évite les requêtes redondantes. \\
+\code{switchMap} & Annule la requête précédente lorsqu'un filtre ou une page change et ne conserve que la dernière réponse. \\
+\code{combineLatest} & Combine les filtres, la page courante et la taille de page en une seule requête paramétrée. \\
+\code{forkJoin} & Charge en parallèle les statistiques globales et par agent pour le tableau de bord. \\
+\code{catchError} & Convertit un échec réseau ou API en état d'erreur ou valeur vide sans interrompre le flux. \\
+\code{finalize} & Éteint l'indicateur de chargement dans tous les cas, succès ou erreur. \\
+\code{shareReplay(1)} & Met en cache les référentiels peu changeants (catégories, agents) pendant la durée de vie du service. \\
+\code{tap} & Déclenche des effets de bord contrôlés (début de chargement, journal non sensible). \\
+\code{takeUntilDestroyed} & Ferme automatiquement les abonnements à la destruction du composant. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le code~\ref{lst:rxjs-tickets} présente le mécanisme de recherche de la liste des tickets. Chaque saisie alimente le flux \code{recherche\$} ; la temporisation évite d'appeler l'API à chaque frappe et \code{switchMap} garantit que seule la réponse de la dernière recherche est appliquée. L'échec éventuel est converti en état d'erreur lisible et l'indicateur de chargement est systématiquement éteint.
+
+\needspace{8.2cm}
+\begin{lstlisting}[style=cfjson,caption={Liste réactive des tickets : recherche, pagination et gestion d'erreur.},label={lst:rxjs-tickets}]
+readonly recherche$ = new Subject<string>();
+
+lireTickets(): void {
+  this.recherche$.pipe(
+    debounceTime(300),
+    distinctUntilChanged(),
+    tap(() => this.chargement.set(true)),
+    switchMap(terme => this.ticketsApi.lister({
+      recherche: terme, statut: this.statut(), page: this.page(), taille: 10
+    })),
+    catchError(() => {
+      this.erreur.set('Impossible de charger les demandes.');
+      return of(PageResponse.vide());
+    }),
+    finalize(() => this.chargement.set(false)),
+    takeUntilDestroyed(this.destroyRef)
+  ).subscribe(page => {
+    this.page.set(page);
+    this.lignes.set(page.contenu);
+  });
+}
+\end{lstlisting}
+
+Les services d'API construisent les \code{HttpParams} à partir des filtres et retournent des \code{Observable} typés, par exemple \code{Observable<PageResponse<TicketResume>>}. Les réponses d'erreur du backend (\code{ErreurResponse}) sont normalisées dans un modèle \code{ApiErreur} afin que les composants affichent un message unique sans connaître les détails HTTP. Les référentiels (catégories, agents) sont mis en cache par \code{shareReplay(1)} et rechargés après une opération de création, de renommage ou de suppression.
+
+\section{Modules fonctionnels et parcours CRUD}
+
+La console réutilise strictement les endpoints du chapitre~\ref{chap:backend}. Aucune route backend spécifique n'est ajoutée : le tableau~\ref{tab:modules-web} associe chaque module de la console aux opérations CRUD et aux endpoints existants.
+
+\begin{table}[htbp]
+\centering
+\caption{Modules de la console Angular et endpoints REST réutilisés.}
+\label{tab:modules-web}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{1.95cm} L{5.0cm} Y L{1.75cm}@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Module} & \thd{Endpoints réutilisés} & \thd{Fonctions de la console} & \thd{Rôles} \\
+\midrule
+Connexion & \smallcode{POST /api/auth/login} & Formulaire réactif, enregistrement de session, redirection \code{returnUrl}, déconnexion. & Public \\
+Dashboard & \smallcode{GET /api/statistiques/}\newline\smallcode{globales}, \smallcode{/agents} & Cartes KPI, graphiques par statut, priorité, catégorie, évolution mensuelle et charge des agents. & ADMIN, ADJOINT \\
+Tickets & \smallcode{/api/tickets}, \smallcode{/\{id\}}\newline\smallcode{/statut}, \smallcode{/assignation}\newline\smallcode{/commentaires}, \smallcode{/suggestion} & Liste filtrée et paginée, détail, création avec suggestion, modification, suppression, assignation, changement de statut et commentaires. & Selon rôle et visibilité \\
+Utilisateurs & \smallcode{/api/utilisateurs}, \smallcode{/\{id\}}\newline\smallcode{/statut}, \smallcode{/mot-de-passe} & Liste paginée avec recherche et filtres de rôle et d'activité ; création, modification, activation/désactivation, réinitialisation du mot de passe. & ADMIN \\
+Catégories & \smallcode{/api/categories}\newline\smallcode{/api/categories/\{id\}} & Liste, création, renommage et suppression avec confirmation. & ADMIN \\
+Rapports & \smallcode{/api/rapports}, \smallcode{/\{id\}}\newline\smallcode{/envoyer}, \smallcode{/lu} & Liste filtrée par statut, rédaction de brouillon, modification, suppression, envoi et marquage comme lu. & ADJOINT, ADMIN \\
+Archivage & \smallcode{/api/annees}\newline\smallcode{/archivage/previsualisation}\newline\smallcode{/archiver}\newline\smallcode{/\{id\}/tickets}, \smallcode{/\{id\}/export} & Prévisualisation, double confirmation avec choix \texttt{CLOTURER}/\texttt{REPORTER}, historique des années, consultation des tickets archivés et export CSV. & ADMIN \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tableau de bord et pilotage}
+
+Le \code{DashboardPage} charge en parallèle les statistiques globales et les statistiques par agent via \code{forkJoin}, puis affiche des cartes de synthèse (volume total, tickets non clôturés, clôturés, archivés, délai moyen de résolution), des graphiques par statut, priorité et catégorie, l'évolution mensuelle et un tableau de charge par agent. Les données proviennent exclusivement des endpoints \code{/api/statistiques/globales} et \code{/api/statistiques/agents}, réservés aux rôles \texttt{ADJOINT} et \texttt{ADMIN}. Les composants de graphiques reçoivent des séries déjà mises en forme par le service, ce qui garde les composants testables et sans dépendance au format brut de l'API.
+
+\subsection{Gestion des tickets, des comptes et des référentiels}
+
+La gestion des tickets reprend les règles de visibilité et de transition du backend. La liste est paginée côté serveur (\code{page}, \code{taille}, \code{tri}, \code{direction}, \code{recherche}) et les actions affichées dépendent du rôle et de l'état du ticket : l'assignation et le changement de statut ne sont proposés que sur un ticket non clôturé et non archivé ; un ticket archivé est consulté en lecture seule. Le formulaire de création ou de modification est un \code{FormGroup} typé avec validation synchronisée sur les contraintes du backend (titre de 5 à 100 caractères, description et catégorie obligatoires). La suggestion de catégorie et de priorité est déclenchée après temporisation de la description, comme dans l'application Flutter, mais avec les opérateurs RxJS de la console.
+
+La gestion des utilisateurs et des catégories constitue le c\oe{}ur du CRUD administratif : listes paginées, formulaires de création et de modification dans des dialogues, confirmation avant suppression ou désactivation, notifications de succès ou d'échec. Les erreurs de validation renvoyées par le backend (\code{400}) sont projetées champ par champ dans le formulaire ; les conflits (\code{409}) et les refus (\code{403}) sont affichés dans une notification persistante. Les référentiels étant mis en cache, les listes déroulantes de catégories et d'agents sont immédiatement disponibles dans les formulaires de tickets et de rapports.
+
+\subsection{Rapports, archivage et export}
+
+Le module des rapports adapte les actions au rôle : un adjoint crée un brouillon pré-rempli avec les statistiques courantes, le modifie, le supprime ou l'envoie après confirmation ; un administrateur consulte tous les rapports et les marque comme lus. Le module d'archivage présente la prévisualisation de l'année active (compteurs de tickets, nouvelle année proposée), exige une double confirmation et le choix explicite \texttt{CLOTURER} ou \texttt{REPORTER}, puis affiche le résultat et l'historique des années. La consultation des tickets archivés et le téléchargement de l'export CSV s'effectuent depuis la même page, avec un flux binaire téléchargé via \code{HttpClient} et un nom de fichier fourni par l'en-tête de réponse. La figure~\ref{fig:maquette-angular} présente la maquette de référence de la console : barre latérale de navigation, indicateurs, graphiques et table des dernières demandes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/angular-admin.png}
+\caption{Maquette de la console web Angular : tableau de bord d'administration.}
+\label{fig:maquette-angular}
+\end{figure}
+
+\section{Construction, déploiement et intégration continue}
+
+La console est construite par Angular CLI à partir du fichier \code{angular.json}. Le build de production active la compilation AOT, l'optimisation des bundles, le hachage des fichiers et le remplacement des environnements. Le chemin de base est configuré à \code{/admin/} pour que les ressources et le routeur Angular fonctionnent derrière ce préfixe Nginx.
+
+\begin{lstlisting}[style=cfjson,caption={Commandes de développement, de test et de build de la console Angular.},label={lst:build-web}]
+cd web_campusfix
+npm ci
+npx ng serve --port 4300 --proxy-config proxy.conf.json
+npm test -- --watch=false --browsers=ChromeHeadless
+npm run build -- --configuration production
+\end{lstlisting}
+
+En développement, le serveur Angular écoute sur le port 4300 et le fichier \code{proxy.conf.json} redirige \code{/api} vers \code{http://localhost:8080}. Ce montage évite de dépendre de CORS pendant le développement et reproduit le fonctionnement same-origin de la production. En production, le contenu de \code{dist/campusfix-web/browser} est publié dans \code{/var/www/campusfix/admin}. Nginx sert l'application avec repli SPA sur \code{/admin/index.html}, proxifie \code{/api/} vers le backend Spring Boot sur \code{127.0.0.1:8080} et laisse Flutter Web occuper la racine \code{/}. Le code~\ref{lst:nginx-angular} donne l'extrait de configuration cible.
+
+\needspace{6.5cm}
+\begin{lstlisting}[style=cfjson,caption={Extrait de configuration Nginx cible pour la console Angular.},label={lst:nginx-angular}]
+location /admin/ {
+    alias /var/www/campusfix/admin/;
+    try_files $uri $uri/ /admin/index.html;
+}
+
+location /api/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+\end{lstlisting}
+
+Dans la chaîne d'intégration continue, un job dédié s'appuie sur l'image \code{node:22-alpine} : installation reproductible avec \code{npm ci}, analyse statique, tests unitaires en mode headless et build de production. Le dossier \code{dist/} est publié comme artefact ; le déploiement vers \code{prod-vm} reste une action manuelle et contrôlée, alignée sur la stratégie du chapitre~\ref{chap:deploiement}. Aucun secret n'est embarqué dans le bundle Angular : l'URL d'API est relative (\code{/api}) et le jeton est fourni à l'exécution par l'utilisateur connecté.
+
+\section{Tests, qualité et accessibilité}
+
+La stratégie de validation du frontend Angular complète la pyramide de tests du projet sans se substituer aux tests d'intégration du backend, qui restent la référence pour les règles métier. Elle s'organise en trois niveaux :
+
+\begin{itemize}
+  \item \textbf{Tests unitaires de services et d'intercepteurs} : les services d'API sont testés avec \code{HttpClientTestingModule} et \code{HttpTestingController} (URL appelée, paramètres de requête, en-tête \code{Authorization}, gestion des codes 400, 401, 403 et 409). Les intercepteurs sont vérifiés sur l'ajout du jeton, la purge de session et la redirection en cas de 401.
+  \item \textbf{Tests de guards et de composants} : les guards sont testés dans un contexte d'injection Angular (accès sans jeton, rôle insuffisant, accès autorisé, conservation du \code{returnUrl}) ; les composants critiques (formulaire de ticket, dialogue utilisateur, tableau de bord) sont testés avec \code{TestBed} et des services simulés.
+  \item \textbf{Tests de bout en bout} : Playwright rejoue les parcours critiques sur l'application compilée : connexion, création d'un ticket avec suggestion, assignation et changement de statut, création puis désactivation d'un utilisateur, envoi d'un rapport, archivage et export CSV. Les tests s'exécutent contre une API de test ou un backend de démonstration.
+\end{itemize}
+
+Sur le plan de la qualité statique, TypeScript est configuré en mode strict, ESLint et Angular ESLint appliquent les règles recommandées, et les budgets de taille de bundle surveillent le poids des modules paresseux. L'accessibilité s'appuie sur les composants Angular Material (navigation clavier, rôles ARIA, contraste) et sur des vérifications complémentaires avec un outil d'analyse automatique. Ces contrôles constituent le plan de validation du volet Angular ; leur exécution est prévue lors de l'implémentation du frontend, le socle actuellement validé restant le backend et l'application Flutter.
+
+\section{Conclusion}
+
+La console web Angular donne à CampusFix sa dimension complète de plateforme de gestion : elle réutilise le même contrat REST, les mêmes rôles et les mêmes règles de sécurité que l'application Flutter, tout en offrant les outils d'administration attendus sur grand écran (dashboard consolidé, CRUD complet, rapports, archivage et export CSV). Son architecture en composants standalone, services RxJS, intercepteurs et guards garantit une séparation claire entre présentation, état, accès réseau et sécurité, tandis que le backend reste l'unique autorité sur les règles métier. Le chapitre suivant présente la stratégie de tests et les résultats de validation du socle livré.

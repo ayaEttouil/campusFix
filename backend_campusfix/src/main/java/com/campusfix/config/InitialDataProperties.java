@@ -16,6 +16,8 @@ public class InitialDataProperties {
 
     private boolean seedSampleData = false;
 
+    private boolean seedNewDataset = false;
+
     private String anneeLibelle = "2026-2027";
 
     private LocalDate anneeDateDebut = LocalDate.of(2026, 9, 1);
@@ -62,6 +64,14 @@ public class InitialDataProperties {
 
     public void setSeedSampleData(boolean seedSampleData) {
         this.seedSampleData = seedSampleData;
+    }
+
+    public boolean isSeedNewDataset() {
+        return seedNewDataset;
+    }
+
+    public void setSeedNewDataset(boolean seedNewDataset) {
+        this.seedNewDataset = seedNewDataset;
     }
 
     public String getAnneeLibelle() {

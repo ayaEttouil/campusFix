@@ -1,0 +1,325 @@
+\chapter{Architecture et réalisation du backend}
+\label{chap:backend}
+
+\section{Vue d'ensemble et choix technologiques}
+
+Le backend est une API REST stateless développée avec Java 17 et Spring Boot 3.5.9. Il expose les fonctionnalités de gestion des tickets, des référentiels, des utilisateurs, des statistiques, des rapports et de l'archivage annuel à deux frontends complémentaires : l'application Flutter (chapitre~\ref{chap:mobile}) et la console web Angular (chapitre~\ref{chap:web}). Le tableau~\ref{tab:stack-backend} récapitule les technologies retenues et leur justification.
+
+\begin{table}[H]
+\centering
+\caption{Stack technique du backend.}
+\label{tab:stack-backend}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.6cm} L{2.9cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Composant} & \thd{Version / outil} & \thd{Usage dans le projet} \\
+\midrule
+Langage & Java 17 & Compilation, records DTO, \code{switch} expression, \code{sealed} non requis. \\
+Framework & Spring Boot 3.5.9 & Démarrage, auto-configuration, gestion des profils. \\
+Web & Spring Web (MVC) & Contrôleurs REST, validation, sérialisation JSON. \\
+Persistance & Spring Data JPA / Hibernate & Entités, repositories, Specifications, transactions. \\
+Sécurité & Spring Security + jjwt 0.12.6 & Filtre JWT, BCrypt, \code{@PreAuthorize}, 401/403 JSON. \\
+Validation & Jakarta Bean Validation & Contraintes sur DTO et entités, messages en français. \\
+Migrations & Flyway & Schéma versionné par \code{V1\_\_schema\_initial.sql}. \\
+Bases & PostgreSQL 14+ / H2 & Production et développement / tests en mémoire. \\
+Documentation & springdoc-openapi 2.8.17 & OpenAPI 3 et Swagger UI. \\
+Tests & JUnit 5, Mockito, MockMvc & Tests d'intégration et tests unitaires. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le projet n'utilise ni Lombok ni MapStruct : les entités exposent des getters et setters explicites, et le mapping vers les DTO est centralisé dans \code{TicketMapper}. Ce choix assumé facilite le débogage et garde le code lisible sans dépendre d'un processeur d'annotations supplémentaire.
+
+\section{Architecture en couches}
+
+Le backend est organisé en couches horizontales et en éléments transverses (figure~\ref{fig:archi-backend}). Une requête traverse successivement la chaîne de filtres de sécurité, le contrôleur, le service et le repository avant d'atteindre la base de données. Les DTO isolent les entités JPA du contrat HTTP : aucune entité ni aucun mot de passe n'est sérialisé dans une réponse.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{diagrams/fig_architecture_backend}}
+\caption{Architecture logique du backend Spring Boot.}
+\label{fig:archi-backend}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Packages du backend et responsabilités.}
+\label{tab:packages-backend}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.35cm} C{1.35cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Package} & \thd{Fichiers} & \thd{Responsabilité} \\
+\midrule
+\code{model} & 15 & Entités JPA (\texttt{User}, \texttt{Ticket}, \texttt{AnneeAcademique}\ldots) et énumérations métier. \\
+\code{repository} & 10 & Interfaces Spring Data JPA, Specifications de filtrage et de visibilité, requêtes JPQL. \\
+\code{dto} & 37 & Records de requête et de réponse, \code{ErreurResponse}, \code{PageResponse}. \\
+\code{service} & 9 & Règles métier, transactions, visibilité, références, archivage, suggestion, statistiques, rapports. \\
+\code{controller} & 8 & Endpoints REST, validation des entrées, annotations OpenAPI et \code{@PreAuthorize}. \\
+\code{security} & 9 & \code{JwtService}, filtre JWT, \code{UserDetailsService}, configuration Spring Security, handlers 401/403. \\
+\code{exception} & 7 & Exceptions métier et \code{GlobalExceptionHandler}. \\
+\code{config} & 7 & OpenAPI, propriétés de suggestion, initialisation des données. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Sécurité}
+
+\subsection{Authentification et jeton JWT}
+
+L'authentification repose sur \code{POST /api/auth/login}. Le service \code{AuthService} délègue la vérification à un \code{AuthenticationManager} configuré avec un \code{DaoAuthenticationProvider} et un encodeur BCrypt. En cas de succès, \code{JwtService} produit un jeton JWT signé en HMAC-SHA256 dont les revendications sont les suivantes :
+
+\begin{itemize}
+  \item \code{sub} : email de l'utilisateur (identifiant de connexion) ;
+  \item \code{uid} : identifiant numérique de l'utilisateur ;
+  \item \code{role} : rôle applicatif (\texttt{USER}, \texttt{AGENT}, \texttt{ADJOINT} ou \texttt{ADMIN}) ;
+  \item \code{nom} : nom affiché ;
+  \item \code{iat}, \code{exp} : date d'émission et d'expiration (24 h par défaut, \code{JWT\_EXPIRATION\_MS} configurable).
+\end{itemize}
+
+Le secret \code{JWT\_SECRET} est lu depuis l'environnement ; le service refuse de démarrer s'il est vide ou s'il contient moins de 32 octets. Les mots de passe sont hachés avec BCrypt et ne sont jamais renvoyés par l'API. Un compte désactivé (\code{actif=false}) est refusé dès la tentative de connexion et ne peut pas non plus utiliser un jeton existant, car le filtre vérifie \code{isEnabled()}.
+
+À chaque requête, \code{JwtAuthenticationFilter} (un \code{OncePerRequestFilter}) extrait l'en-tête \code{Authorization: Bearer <token>}, recharge l'utilisateur via \code{UserDetailsService}, vérifie la signature et l'expiration, puis place l'authentification dans le \code{SecurityContext}. Les autorités accordées sont \code{ROLE\_USER} pour tous, complétées par \code{ROLE\_AGENT}, \code{ROLE\_ADJOINT} ou \code{ROLE\_ADMIN} selon le rôle effectif. Cette conception garantit qu'un rôle élevé conserve les droits de base d'un utilisateur.
+
+\subsection{Contrôle d'accès et visibilité}
+
+Spring Security est configuré en mode \emph{stateless} : pas de session HTTP, pas de formulaire de connexion, CSRF désactivé car l'API est consommée par des clients porteurs de jeton. La chaîne autorise uniquement \code{/api/auth/login}, Swagger UI, OpenAPI et \code{/error} ; toutes les autres requêtes exigent une authentification. La sécurité des méthodes est activée par \code{@EnableMethodSecurity} et les contrôleurs utilisent \code{@PreAuthorize} pour les opérations réservées (\texttt{ADMIN}, \texttt{ADJOINT}, etc.).
+
+Les règles de visibilité ne sont pas laissées au seul contrôleur : \code{TicketService} vérifie systématiquement la visibilité d'un ticket avant toute lecture détaillée ou écriture, et \code{TicketSpecifications.visibilite} applique le même filtrage dans les requêtes de liste. Le tableau~\ref{tab:visibilite} rappelle la portée pour chaque rôle.
+
+\begin{table}[H]
+\centering
+\caption{Portée de visibilité des tickets dans le backend.}
+\label{tab:visibilite}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.2cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Rôle} & \thd{Tickets visibles} \\
+\midrule
+\texttt{USER} & Tickets dont il est le créateur. \\
+\texttt{AGENT} & Tickets qui lui sont assignés et tickets qu'il a créés. \\
+\texttt{ADJOINT} / \texttt{ADMIN} & Tous les tickets (l'interface mobile réserve la liste des tickets à l'administrateur). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Réponses 401/403 et CORS}
+
+Deux composants produisent les réponses d'erreur de sécurité au format JSON \code{ErreurResponse} : \code{RestAuthenticationEntryPoint} pour les requêtes non authentifiées (401) et \code{RestAccessDeniedHandler} pour les utilisateurs authentifiés mais sans droits (403). Les origines autorisées sont configurables par \code{CORS\_ALLOWED\_ORIGINS} (liste séparée par des virgules) ; les méthodes autorisées sont GET, POST, PUT, PATCH, DELETE et OPTIONS, et l'en-tête \code{Authorization} est accepté. En production, Nginx place Flutter Web, la console Angular et l'API sur la même origine ; en développement, la liste peut inclure les serveurs locaux (par exemple \code{http://localhost:4200} pour l'aperçu Flutter Web et \code{http://localhost:4300} pour Angular, ce dernier utilisant de préférence un proxy \code{/api} vers le backend). Aucun secret n'est écrit dans le dépôt : les valeurs sensibles arrivent par variables d'environnement.
+
+\section{Domaine métier et gestion des tickets}
+
+\code{TicketService} centralise les règles de création, de lecture, de modification, de suppression, de changement de statut, d'assignation et de commentaire. Les points saillants sont les suivants :
+
+\begin{itemize}
+  \item \textbf{Création} : le titre est nettoyé et validé (5 à 100 caractères après suppression des espaces), la catégorie est chargée, l'année active est verrouillée et la référence est générée. Le ticket est créé au statut \texttt{NOUVELLE} avec une ligne \code{StatusHistory} initiale.
+  \item \textbf{Génération de référence} : la méthode \code{genererReference} incrémente le compteur de l'année et formate \code{CF-<année de début>-<compteur sur 4 chiffres>}. Une boucle de sécurité vérifie l'absence de doublon via \code{existsByReference}, tandis que la contrainte SQL unique protège en dernier ressort.
+  \item \textbf{Filtres et pagination} : \code{TicketController} accepte \code{statut}, \code{priorite}, \code{categorieId}, \code{archive} (par défaut \code{false}), \code{recherche}, \code{page}, \code{taille} (1 à 100), \code{tri} et \code{direction}. Les specifications JPA combinent visibilité et filtres, avec échappement des caractères spéciaux LIKE.
+  \item \textbf{Transitions} : une table immuable associe chaque statut à l'ensemble des statuts cibles autorisés ; toute transition absente ou identité lève \code{TransitionStatutException} (409). Un ticket clôturé déclenche un refus explicite avant même l'examen de la transition.
+  \item \textbf{Condition d'entrée en \texttt{EN\_COURS}} : le service exige un agent assigné et actif, sinon il lève une exception métier (409).
+  \item \textbf{Commentaires} : un commentaire est créé uniquement si le ticket est visible, non clôturé et non archivé ; la date est renseignée automatiquement par Hibernate (\code{@CreationTimestamp}).
+  \item \textbf{DTO et mapper} : \code{TicketMapper} produit \code{TicketResponse}, \code{TicketDetailResponse}, \code{CommentaireResponse} et les résumés associés. Les collections sont triées et les entités ne franchissent jamais la frontière du contrôleur.
+\end{itemize}
+
+\begin{lstlisting}[style=cfjava,caption={Extrait simplifié de l'automate des transitions dans \code{TicketService}.},label={lst:transitions}]
+private static final Map<StatutTicket, Set<StatutTicket>> TRANSITIONS = Map.of(
+    StatutTicket.NOUVELLE,   Set.of(StatutTicket.EN_COURS, StatutTicket.CLOTUREE),
+    StatutTicket.EN_COURS,   Set.of(StatutTicket.EN_ATTENTE, StatutTicket.CLOTUREE),
+    StatutTicket.EN_ATTENTE, Set.of(StatutTicket.EN_COURS, StatutTicket.CLOTUREE),
+    StatutTicket.CLOTUREE,   Set.of()
+);
+\end{lstlisting}
+
+\section{API REST}
+
+L'API est accessible par défaut sur \code{http://localhost:8080}. Toutes les routes, hormis la connexion et la documentation, exigent l'en-tête \code{Authorization: Bearer <JWT>}. Les tableaux~\ref{tab:api-auth-tickets} à~\ref{tab:api-admin} décrivent les endpoints implémentés et les rôles autorisés. Ce contrat est partagé tel quel par les deux frontends : aucune route n'est réservée à l'un ou à l'autre ; seules les règles de rôle et de visibilité déterminent les réponses. La console Angular réutilise donc l'intégralité de ces endpoints pour ses opérations de dashboard, de CRUD, de rapports et d'archivage (chapitre~\ref{chap:web}).
+
+\begin{table}[H]
+\centering
+\caption{Endpoints d'authentification et de tickets.}
+\label{tab:api-auth-tickets}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{1.35cm} L{4.9cm} L{3.0cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Méthode} & \thd{Route} & \thd{Rôles} & \thd{Description} \\
+\midrule
+POST & \smallcode{/api/auth/login} & Public & Authentifie et retourne le jeton, sa durée, le rôle et le profil. \\
+POST & \smallcode{/api/tickets} & Authentifié & Crée un ticket dans l'année active ; retourne 201 et \code{Location}. \\
+GET & \smallcode{/api/tickets} & Authentifié & Liste paginée et filtrée selon la visibilité du rôle. \\
+GET & \smallcode{/api/tickets/\{id\}} & Authentifié (visible) & Détail, historique et commentaires. \\
+PUT & \smallcode{/api/tickets/\{id\}} & Créateur / gestionnaire & Modifie titre, description, priorité et catégorie selon les règles. \\
+DELETE & \smallcode{/api/tickets/\{id\}} & Créateur (\texttt{NOUVELLE}) ou ADMIN & Supprime un ticket non archivé ; retourne 204. \\
+PATCH & \smallcode{/api/tickets/\{id\}/statut} & Agent assigné, ADJOINT, ADMIN & Applique une transition et historise le changement. \\
+PATCH & \smallcode{/api/tickets/\{id\}/assignation} & ADJOINT, ADMIN & Assigne un agent actif au ticket. \\
+POST & \smallcode{/api/tickets/\{id\}/commentaires} & Authentifié (visible) & Ajoute un commentaire horodaté ; retourne 201. \\
+POST & \smallcode{/api/tickets/suggestion} & Authentifié & Propose une catégorie et une priorité par mots-clés. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Endpoints des référentiels, des utilisateurs et des statistiques.}
+\label{tab:api-referentiels}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{1.55cm} L{5.0cm} L{2.9cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Méthode} & \thd{Route} & \thd{Rôles} & \thd{Description} \\
+\midrule
+GET & \makecell[l]{\smallcode{/api/categories},\\\smallcode{/api/categories/\{id\}}} & Authentifié & Consulte les catégories. \\
+\makecell[l]{POST, PUT,\\DELETE} & \smallcode{/api/categories[/\{id\}]} & ADMIN & Crée, renomme ou supprime une catégorie. \\
+GET & \smallcode{/api/agents} & ADJOINT, ADMIN & Liste les agents actifs pour l'assignation. \\
+GET & \smallcode{/api/utilisateurs} & ADMIN & Liste paginée et filtrée (rôle, actif, recherche). \\
+GET & \smallcode{/api/utilisateurs/\{id\}} & ADMIN & Détail d'un compte. \\
+\makecell[l]{POST, \\PUT} & \smallcode{/api/utilisateurs[/\{id\}]} & ADMIN & Crée un compte avec rôle ou modifie nom et email. \\
+PATCH & \smallcode{/api/utilisateurs/\{id\}/statut} & ADMIN & Active ou désactive un compte (auto-désactivation interdite). \\
+PATCH & \makecell[l]{\smallcode{/api/utilisateurs/\{id\}/}\\\smallcode{mot-de-passe}} & ADMIN & Réinitialise le mot de passe (BCrypt). \\
+GET & \makecell[l]{\smallcode{/api/statistiques},\\\smallcode{/api/statistiques/globales}} & ADJOINT, ADMIN & Indicateurs globaux, répartitions, évolution mensuelle. \\
+GET & \smallcode{/api/statistiques/agents} & ADJOINT, ADMIN & Charge et clôtures par agent. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Endpoints des rapports et des années académiques.}
+\label{tab:api-admin}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{1.55cm} L{5.0cm} L{3.0cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Méthode} & \thd{Route} & \thd{Rôles} & \thd{Description} \\
+\midrule
+GET & \makecell[l]{\smallcode{/api/rapports},\\\smallcode{/api/rapports/\{id\}}} & ADJOINT (les siens), ADMIN (tous) & Consulte les rapports ; filtre optionnel par statut. \\
+POST & \smallcode{/api/rapports} & ADJOINT & Crée un brouillon de rapport. \\
+\makecell[l]{PUT,\\DELETE} & \smallcode{/api/rapports/\{id\}} & ADJOINT (auteur, brouillon) & Modifie ou supprime un brouillon. \\
+PATCH & \smallcode{/api/rapports/\{id\}/envoyer} & ADJOINT (auteur, brouillon) & Envoie le rapport ; unicité par auteur et période. \\
+PATCH & \smallcode{/api/rapports/\{id\}/lu} & ADMIN & Marque un rapport envoyé comme lu. \\
+GET & \smallcode{/api/annees} & ADMIN & Liste les années académiques. \\
+GET & \makecell[l]{\smallcode{/api/annees/archivage/}\\\smallcode{previsualisation}} & ADMIN & Compte les tickets et propose la nouvelle année. \\
+POST & \smallcode{/api/annees/archiver} & ADMIN & Archive l'année active (confirmation et choix requis). \\
+GET & \smallcode{/api/annees/\{id\}/tickets} & ADMIN & Liste les tickets d'une année, y compris archivés. \\
+GET & \smallcode{/api/annees/\{id\}/export} & ADMIN & Télécharge un export CSV des tickets de l'année. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les listes paginées renvoient un objet \code{PageResponse} de la forme suivante : \code{contenu}, \code{page}, \code{taille}, \code{totalElements}, \code{totalPages}, \code{premiere} et \code{derniere}. Les réponses de création renvoient \code{201 Created} avec un en-tête \code{Location} vers la ressource.
+
+\section{Gestion des erreurs}
+
+\code{GlobalExceptionHandler} intercepte les exceptions applicatives et les erreurs de framework pour produire un format JSON unique. Le tableau~\ref{tab:erreurs} associe chaque famille d'exception au statut HTTP et au libellé renvoyé ; le détail technique n'est jamais exposé dans la réponse et les traces restent dans les journaux serveur.
+
+\begin{table}[H]
+\centering
+\caption{Correspondance des exceptions et des réponses HTTP.}
+\label{tab:erreurs}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{5.0cm} C{1.1cm} L{2.8cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Exception / situation} & \thd{Statut} & \thd{Champ \code{erreur}} & \thd{Exemple de message} \\
+\midrule
+\smallcode{MethodArgumentNotValidException} & 400 & Validation & \og{} Les données fournies sont invalides. \fg{} + détails par champ. \\
+\smallcode{ParametreInvalideException} & 400 & Paramètre invalide & Confirmation manquante, choix d'archivage absent, tri invalide. \\
+\smallcode{AuthentificationException} & 401 & Authentification & \og{} Email ou mot de passe incorrect. \fg{} \\
+\smallcode{AccessDeniedException} & 403 & Accès refusé & \og{} Vous n'avez pas accès à ce ticket. \fg{} \\
+\smallcode{RessourceIntrouvableException} & 404 & Ressource introuvable & \og{} Ticket introuvable avec l'identifiant 42. \fg{} \\
+\makecell[l]{\smallcode{TransitionStatutException},\\\smallcode{RegleMetierException}} & 409 & Règle métier & Transition non autorisée, ticket clôturé/archivé, libellé déjà utilisé. \\
+\smallcode{DataIntegrityViolationException} & 409 & Conflit de données & Violation d'unicité ou de clé étrangère. \\
+\smallcode{Exception} & 500 & Erreur interne & Message générique, sans trace d'exécution. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{5cm}
+\begin{lstlisting}[style=cfjson,caption={Exemple de réponse d'erreur uniforme (validation d'un titre trop court).},label={lst:erreur-json}]
+{
+  "timestamp": "2026-11-22T15:00:00Z",
+  "status": 400,
+  "erreur": "Validation",
+  "message": "Les données fournies sont invalides.",
+  "chemin": "/api/tickets",
+  "details": [
+    "titre : Le titre doit contenir entre 5 et 100 caractères"
+  ]
+}
+\end{lstlisting}
+
+\section{Suggestion intelligente}
+
+La suggestion est implémentée par \code{SuggestionService} à partir de la configuration \code{app.suggestion} liée à \code{SuggestionProperties} par \code{@ConfigurationProperties}. Les mots-clés ne sont pas dispersés dans le code : ils sont regroupés dans \code{application.yml} par familles de catégories (\code{reseau}, \code{materiel}, \code{compte}, \code{salle}) et par listes de priorité (\code{priorite-haute}, \code{priorite-basse}). Le service normalise le texte en décomposant les caractères Unicode (NFD), supprime les diacritiques et passe en minuscules, ce qui rend la détection insensible aux accents et à la casse.
+
+L'algorithme attribue un score à chaque famille de catégorie en comptant les mots-clés présents ; la famille au meilleur score gagne, avec la catégorie \code{Materiel} comme valeur par défaut. La priorité est \texttt{HAUTE} si un mot-clé de la liste haute est détecté, \texttt{BASSE} si un mot-clé de la liste basse est présent, sinon \texttt{MOYENNE}. La catégorie retournée est résolue dans la base par comparaison de noms normalisés, avec repli sur la catégorie par défaut ou la première catégorie disponible.
+
+\begin{table}[H]
+\centering
+\caption{Exemples de suggestions obtenues.}
+\label{tab:suggestions}
+\small
+\begin{tabularx}{\textwidth}{@{}Y L{2.3cm} C{2.0cm}@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Description saisie} & \thd{Catégorie} & \thd{Priorité} \\
+\midrule
+\og{} Le wifi est en panne totale au deuxième étage \fg{} & Réseau & HAUTE \\
+\og{} Le projecteur de la salle B12 ne s'allume plus \fg{} & Matériel & MOYENNE \\
+\og{} Mon mot de passe est bloqué, accès impossible \fg{} & Compte & HAUTE \\
+\og{} La porte de la salle 14 est bloquée \fg{} & Salle & HAUTE \\
+\og{} Problème mineur, pas urgent : souris lent \fg{} & Matériel & BASSE \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Statistiques et rapports}
+
+\code{StatistiqueService} calcule les indicateurs globaux à partir de requêtes JPQL agrégées (répartition par statut, priorité et catégorie), d'un comptage des tickets archivés et d'un calcul du délai moyen de résolution. Ce dernier s'appuie sur les dates de création des tickets et les dates de clôture issues de \code{StatusHistory}. L'évolution mensuelle est reconstituée en complétant les mois sans ticket par zéro. Les statistiques par agent retournent, pour chaque agent, le nombre total de tickets assignés, les tickets non clôturés et les tickets clôturés.
+
+\code{RapportService} applique le cycle de vie \texttt{BROUILLON} $\rightarrow$ \texttt{ENVOYE} $\rightarrow$ \texttt{LU}. Seul l'auteur peut créer, modifier, supprimer ou envoyer un brouillon. Avant l'envoi, le service vérifie qu'aucun rapport de même période n'est déjà au statut \texttt{ENVOYE} ou \texttt{LU} pour cet auteur. L'administrateur consulte tous les rapports et ne peut marquer comme lu qu'un rapport déjà envoyé.
+
+\section{Archivage annuel et export CSV}
+
+L'archivage annuel est porté par \code{AnneeAcademiqueService} et exposé par \code{AnneeAcademiqueController}. La prévisualisation (\code{GET /api/annees/archivage/previsualisation}) retourne l'année active, le nombre total de tickets, le nombre de tickets clôturés, le nombre de tickets non clôturés ainsi que le libellé et les dates proposés pour la nouvelle année. Le calcul du libellé applique une expression régulière de type \texttt{AAAA-AAAA} (passage de \texttt{2026-2027} à \texttt{2027-2028}) et décale les dates d'un an.
+
+L'archivage effectif (\code{POST /api/annees/archiver}) exige \code{confirmation=true} et un choix \code{CLOTURER} ou \code{REPORTER}. Toute l'opération s'exécute dans une seule transaction :
+
+\begin{enumerate}
+  \item validation de la confirmation et du choix, puis verrouillage pessimiste de l'année active ;
+  \item calcul et contrôle d'unicité du libellé de la nouvelle année ;
+  \item création de la nouvelle année active avec un compteur de références à zéro ;
+  \item traitement des tickets non clôturés : clôture automatique avec ajout d'une ligne \code{StatusHistory} pour \texttt{CLOTURER}, ou rattachement à la nouvelle année avec génération d'une nouvelle référence et \code{archive=false} pour \texttt{REPORTER} ;
+  \item passage de l'ancienne année à \texttt{active=false} et \texttt{archivee=true}, puis archivage de tous ses tickets par une mise à jour groupée ;
+  \item retour des compteurs : tickets archivés, tickets clôturés automatiquement, tickets reportés.
+\end{enumerate}
+
+Après un archivage, les tickets de l'ancienne année restent consultables via \code{GET /api/annees/\{id\}/tickets} et exportables en CSV via \code{GET /api/annees/\{id\}/export}. L'export contient les colonnes \code{reference}, \code{titre}, \code{description}, \code{dateCreation}, \code{priorite}, \code{statut}, \code{categorie}, \code{createur}, \code{agentAssigne} et \code{archive}, avec échappement des guillemets et des séparateurs. La nouvelle année redémarre les références à \texttt{0001}, par exemple \texttt{CF-2027-0001} pour l'année 2027-2028.
+
+\section{Documentation OpenAPI et Swagger}
+
+La documentation est générée par springdoc-openapi et configurée par \code{OpenApiConfig}. Le schéma de sécurité \code{bearerAuth} permet de saisir un jeton JWT dans Swagger UI. Les contrôleurs sont annotés avec \code{@Tag} et \code{@Operation}, et les réponses principales avec \code{@ApiResponse} / \code{@ApiResponses}. La documentation est accessible sur \code{/swagger-ui.html} et le document OpenAPI sur \code{/v3/api-docs}. En production, il est recommandé de restreindre l'accès à Swagger UI derrière le reverse proxy lorsque l'API est exposée publiquement.
+
+\section{Configuration, profils et données initiales}
+
+Le backend utilise trois profils (tableau~\ref{tab:profils-backend}) et lit les secrets depuis l'environnement. Le profil \code{dev} active les données de démonstration ; les profils \code{test} et \code{prod} les désactivent.
+
+\begin{table}[H]
+\centering
+\caption{Profils de configuration du backend.}
+\label{tab:profils-backend}
+\small
+\begin{tabularx}{\textwidth}{@{}L{1.6cm} L{3.0cm} L{4.1cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Profil} & \thd{Base de données} & \thd{Flyway / Hibernate} & \thd{Usage et données} \\
+\midrule
+\code{dev} & PostgreSQL (\code{DB\_URL}, \code{DB\_USER}, \code{DB\_PASSWORD}) & Flyway actif, \code{ddl-auto=validate} & Développement local ; initialisation idempotente des comptes, catégories et année ; jeu enrichi optionnel. \\
+\code{test} & H2 en mémoire, mode PostgreSQL & Flyway désactivé, \code{create-drop} & Tests automatisés sans PostgreSQL ; secret et expiration de test dédiés. \\
+\code{prod} & PostgreSQL via variables d'environnement & Flyway actif, \code{ddl-auto=validate}, \code{clean-disabled} & Production ; \code{initial-data.enabled=false} ; arrêt gracieux configuré. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le profil \code{dev} crée de façon idempotente un compte par rôle, les catégories Réseau, Matériel, Compte et Salle (ainsi que Autre), et une année académique active. Le mot de passe de démonstration est lu depuis \code{INIT\_DEMO\_PASSWORD} ou la configuration de développement ; il est haché en BCrypt. Le jeu enrichi (\code{seed-sample-data}) ajoute des comptes supplémentaires, 40 tickets répartis sur plusieurs statuts, priorités et catégories, des historiques, des commentaires et 6 rapports. Aucun de ces mécanismes n'est activé en production. Les variables d'environnement sont détaillées en annexe~\ref{ann:variables}.
+
+\section{Conclusion}
+
+Le backend concrétise la conception par une architecture claire, une sécurité stateless cohérente et des services transactionnels qui portent les règles métier. Les points critiques --- unicité des références, visibilité, transitions de statut, archivage et gestion des erreurs --- sont isolés dans des composants testables. L'API expose des contrats stables et documentés, consommés par l'application mobile décrite au chapitre suivant.

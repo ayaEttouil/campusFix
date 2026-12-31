@@ -1,0 +1,35 @@
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\markboth{Résumé}{Résumé}
+
+Le présent rapport décrit la conception et la réalisation de \textbf{CampusFix}, une plateforme de gestion des demandes de dépannage d'un campus. Le besoin initial est celui d'un service technique qui reçoit des signalements variés (panne réseau, matériel défectueux, problème de compte ou de salle) et qui doit les enregistrer, les attribuer, suivre leur traitement et produire des bilans fiables. La solution proposée repose sur une \textbf{API REST Spring Boot 3.5.9} sécurisée par JSON Web Token (JWT), persistée dans PostgreSQL et documentée avec OpenAPI, ainsi que sur une architecture \textbf{bi-frontend} : une \textbf{application Flutter} pour les usagers et les interventions de terrain (Android et Web) et une \textbf{console web Angular} (TypeScript, RxJS) dédiée à l'administration et à la gestion.
+
+Le backend applique une architecture en couches (contrôleurs, services, repositories, entités JPA, DTO) et met en \oe{}uvre un contrôle d'accès fondé sur quatre rôles : \texttt{USER}, \texttt{AGENT}, \texttt{ADJOINT} et \texttt{ADMIN}. Le cycle de vie d'un ticket est formalisé par un automate de statuts, chaque changement étant historisé. Les références de tickets suivent le format \texttt{CF-AAAA-0001} et sont générées sans doublon grâce à un compteur annuel protégé par un verrou pessimiste. Une fonctionnalité de suggestion analyse la description d'un incident par mots-clés pour proposer une catégorie et une priorité. Le pilotage est assuré par des statistiques agrégées, des rapports rédigés par les adjoints et un archivage annuel transactionnel qui conserve l'intégralité des données. L'application Flutter, structurée en modules métier et fondée sur Riverpod, Dio et go\_router, expose des parcours adaptés à chaque rôle : création et suivi des demandes, traitement des tickets, tableaux de bord graphiques, rapports et administration. La console web Angular complète ce dispositif pour les usages d'administration et de gestion sur grand écran : tableau de bord consolidé, CRUD complet des tickets, utilisateurs, catégories et rapports, archivage annuel et export CSV, avec routage protégé par guards et intercepteurs JWT, services réactifs RxJS et composants Angular Material. Les deux frontends partagent le même contrat REST, les mêmes rôles et les mêmes règles de sécurité portées par le backend.
+
+La validation repose sur 64 tests backend exécutés sous H2 et 93 tests Flutter, complétés par une analyse statique et une intégration continue GitLab. Le frontend Angular fait l'objet d'une conception détaillée, d'une architecture applicative et d'une maquette de référence, sur le même contrat d'API. Les résultats obtenus couvrent les exigences principales : authentification, contrôle d'accès, traçabilité, unicité des références, archivage sans suppression et restitution des données. Le rapport discute enfin les limites de l'implémentation et trace des perspectives d'évolution.
+
+\medskip
+\noindent\textbf{Mots-clés :} Spring Boot, JPA, PostgreSQL, Flyway, Spring Security, JWT, Flutter, Riverpod, Angular, TypeScript, RxJS, gestion de tickets, UML, archivage.
+
+\vspace{0.8cm}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{Abstract}
+
+This report presents the design and implementation of \textbf{CampusFix}, a platform for managing maintenance and repair requests on a university campus. The system centralises incident reports related to network, hardware, user accounts and rooms, tracks their processing through a controlled lifecycle and provides aggregated indicators to the administration. The backend is a \textbf{Spring Boot 3.5.9 REST API} secured with JSON Web Tokens (JWT), persisted in PostgreSQL through Spring Data JPA and Flyway migrations, and documented with OpenAPI. A \textbf{bi-frontend architecture} serves the platform: a \textbf{Flutter application} for end users and field interventions on Android and Web, and an \textbf{Angular web console} (TypeScript, RxJS) for administration and management.
+
+The backend follows a layered architecture and enforces role-based access control for four roles: \texttt{USER}, \texttt{AGENT}, \texttt{ADJOINT} and \texttt{ADMIN}. Tickets follow an explicit state machine, every status change is recorded in a history table, and ticket references are generated per academic year in the \texttt{CF-AAAA-0001} format under a pessimistic lock. A keyword-based suggestion service recommends a category and a priority from the incident description. The platform also offers statistics, reports with a draft/sent/read workflow and a transactional annual archiving process that preserves all historical data. The Flutter client is organised in a feature-first architecture using Riverpod, Dio, go\_router and a shared Material 3 design system. The Angular console shares the same REST contract and provides a consolidated dashboard, full CRUD for tickets, users, categories and reports, annual archiving with CSV export, JWT-based guards and interceptors, and reactive RxJS services.
+
+Validation relies on 64 backend tests executed on H2 and 93 Flutter tests, together with static analysis and a GitLab CI pipeline. The Angular frontend is specified through a detailed application architecture and reference mockup on the same API contract. The results cover authentication, access control, traceability, reference uniqueness, annual archiving and data restitution. The report concludes with the current limitations and possible extensions.
+
+\medskip
+\noindent\textbf{Keywords:} Spring Boot, JPA, PostgreSQL, Flyway, Spring Security, JWT, Flutter, Riverpod, Angular, TypeScript, RxJS, ticket management, UML, archiving.
+
+\vspace{0.8cm}
+
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+\markboth{Remerciements}{Remerciements}
+
+Je tiens à remercier mon encadrant pour son accompagnement, ses remarques méthodologiques et son exigence tout au long de ce projet. Je remercie également l'équipe pédagogique pour la qualité des enseignements dispensés et les ressources mises à disposition. Enfin, je remercie mes camarades pour leurs retours lors des phases de test et de relecture.

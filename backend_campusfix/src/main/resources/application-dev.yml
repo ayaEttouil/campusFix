@@ -20,6 +20,7 @@ app:
   initial-data:
     enabled: true
     seed-sample-data: true
+    seed-new-dataset: false
     annee-libelle: 2026-2027
     annee-date-debut: 2026-09-01
     annee-date-fin: 2027-08-31

@@ -1,0 +1,108 @@
+\chapter{Conception}
+\label{chap:conception}
+
+\section{Démarche de conception}
+
+La conception de CampusFix suit une approche centrée sur le domaine métier. Les entités JPA représentent le modèle persistant, les services portent les règles et les transactions, les contrôleurs se limitent à l'exposition HTTP et les DTO constituent le contrat d'échange avec les clients. Cette séparation garantit que les règles de visibilité, de cycle de vie et d'archivage ne dépendent pas du client et restent vérifiables par les tests.
+
+Les diagrammes UML de ce chapitre ont été générés avec \textbf{StarUML} et sont reproduits tels quels : le diagramme de cas d'utilisation est présenté au chapitre~\ref{chap:analyse} (figure~\ref{fig:cas-utilisation}), tandis que ce chapitre s'appuie sur le diagramme de classes et sur le diagramme de séquence de création d'une demande. Le cycle de vie du ticket, le dictionnaire des données et le modèle relationnel complètent cette lecture.
+
+\section{Diagramme de classes}
+
+Le c\oe{}ur du domaine est le ticket de dépannage. Il est créé par un utilisateur, rattaché à une catégorie et à une année académique, éventuellement assigné à un agent, et enrichi d'un historique de statuts et de commentaires. Les utilisateurs sont organisés selon une hiérarchie à quatre niveaux : \texttt{User} pour le rôle de base, et les sous-classes \texttt{Agent}, \texttt{Adjoint} et \texttt{Admin}. Les rapports sont rédigés par les adjoints. La figure~\ref{fig:classes} présente le diagramme de classes complet.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/diagramme-classes.png}
+\caption{Diagramme de classes du domaine CampusFix (StarUML).}
+\label{fig:classes}
+\end{figure}
+
+La lecture du diagramme met en évidence l'héritage des utilisateurs stocké dans une table unique (\texttt{SINGLE\_TABLE}), avec la colonne discriminante \texttt{role} : \texttt{User} porte le rôle \texttt{USER} et les sous-classes \texttt{Agent}, \texttt{Adjoint} et \texttt{Admin} redéfinissent \texttt{getRole()}. Un \texttt{User} peut créer plusieurs tickets et rédiger plusieurs commentaires ou historiques ; un \texttt{Agent} peut être assigné à plusieurs tickets. Un \texttt{Ticket} appartient à une seule \texttt{Category} et à une seule \texttt{AnneeAcademique}, et possède plusieurs lignes de \texttt{StatusHistory} ainsi que plusieurs \texttt{Comment}. Un \texttt{Rapport} est associé à son auteur \texttt{Adjoint}. Les énumérations \texttt{Role}, \texttt{Priorite}, \texttt{StatutTicket} et \texttt{StatutRapport} complètent le modèle.
+
+\section{Dictionnaire des données et relations}
+
+Le tableau~\ref{tab:entites} complète le diagramme de classes en précisant les champs et les relations portés par les entités JPA. Les getters et setters standard sont omis du diagramme ; les méthodes métier utiles (\code{ajouterHistorique}, \code{ajouterCommentaire}, \code{changerStatut}) sont portées par \texttt{Ticket} afin de maintenir la cohérence des deux côtés des associations.
+
+\begin{table}[H]
+\centering
+\caption{Entités JPA, champs clés et relations.}
+\label{tab:entites}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.45cm} L{4.6cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Entité} & \thd{Champs principaux} & \thd{Rôle et relations} \\
+\midrule
+\texttt{User} & \texttt{id}, \texttt{nom}, \texttt{email} (unique), \texttt{motDePasse} (BCrypt), \texttt{actif} & Classe de base discriminée par la colonne \texttt{role}. Crée les tickets, rédige commentaires et historiques. \\
+\texttt{Agent} & Hérite de \texttt{User} & Peut être assigné à plusieurs tickets (\texttt{agentAssigne}). \\
+\texttt{Adjoint} & Hérite de \texttt{User} & Rédige les rapports (\texttt{auteur}). \\
+\texttt{Admin} & Hérite de \texttt{User} & Rôle d'administration, aucun champ spécifique. \\
+\texttt{Category} & \texttt{id}, \texttt{nom} (unique) & Classe les tickets. \\
+\texttt{AnneeAcademique} & \texttt{id}, \texttt{libelle} (unique), \texttt{dateDebut}, \texttt{dateFin}, \texttt{active}, \texttt{archivee}, \texttt{compteurReference} & Regroupe les tickets d'une année et porte le compteur de références. \\
+\texttt{Ticket} & \texttt{reference} (unique), \texttt{titre}, \texttt{description}, \texttt{dateCreation}, \texttt{priorite}, \texttt{statut}, \texttt{archive}, \texttt{createur}, \texttt{agentAssigne}, \texttt{categorie}, \texttt{anneeAcademique} & Agrégat central ; possède un historique et des commentaires. \\
+\texttt{StatusHistory} & \texttt{ancienStatut}, \texttt{nouveauStatut}, \texttt{dateChangement}, \texttt{auteur} & Trace une transition de statut pour un ticket. \\
+\texttt{Comment} & \texttt{texte}, \texttt{date}, \texttt{auteur} & Commentaire horodaté rattaché à un ticket. \\
+\texttt{Rapport} & \texttt{titre}, \texttt{periode}, \texttt{contenu}, \texttt{dateCreation}, \texttt{statut}, \texttt{auteur} & Bilan rédigé par un adjoint, statuts \texttt{BROUILLON}, \texttt{ENVOYE}, \texttt{LU}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les énumérations suivantes complètent le modèle : \code{Role} (\texttt{USER}, \texttt{AGENT}, \texttt{ADJOINT}, \texttt{ADMIN}), \code{Priorite} (\texttt{BASSE}, \texttt{MOYENNE}, \texttt{HAUTE}), \code{StatutTicket} (\texttt{NOUVELLE}, \texttt{EN\_COURS}, \texttt{EN\_ATTENTE}, \texttt{CLOTUREE}), \code{StatutRapport} (\texttt{BROUILLON}, \texttt{ENVOYE}, \texttt{LU}) et \code{ChoixArchivage} (\texttt{CLOTURER}, \texttt{REPORTER}). Les valeurs textuelles sont stockées en base via \code{EnumType.STRING} afin de préserver la lisibilité du schéma et d'éviter toute dépendance à l'ordre des constantes.
+
+\section{Cycle de vie et états d'un ticket}
+
+Le cycle de vie d'un ticket est modélisé par un automate à quatre états : \texttt{NOUVELLE}, \texttt{EN\_COURS}, \texttt{EN\_ATTENTE} et \texttt{CLOTUREE}. Les transitions autorisées sont décrites par le tableau~\ref{tab:transitions} du chapitre~\ref{chap:analyse}. L'état \texttt{CLOTUREE} est terminal dans l'implémentation actuelle et un ticket archivé est en lecture seule quel que soit son statut. L'entrée dans l'état \texttt{EN\_COURS} exige qu'un agent actif soit assigné au ticket ; cette garde est vérifiée dans \texttt{TicketService.changerStatut}. Chaque transition crée une ligne \texttt{StatusHistory} dans la même transaction que la mise à jour du ticket, ce qui garantit la traçabilité complète du traitement.
+
+\section{Diagramme de séquence de création d'une demande}
+
+La figure~\ref{fig:seq-creation} présente le scénario nominal de création d'une demande, depuis la saisie de la description jusqu'à la réponse du serveur. Elle fait intervenir l'utilisateur, l'application Flutter (ou la console Angular), le reverse proxy Nginx, le contrôleur des tickets, le service métier et la base PostgreSQL.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/diagramme-sequence.png}
+\caption{Diagramme de séquence de création d'une demande (StarUML).}
+\label{fig:seq-creation}
+\end{figure}
+
+L'utilisateur saisit d'abord la description du problème, ce qui déclenche une requête \code{POST /api/tickets/suggestion} relayée par Nginx jusqu'au \texttt{TicketController} puis à \texttt{SuggestionService} ; le service retourne une proposition de catégorie et de priorité (\code{200 OK}), que l'application affiche. L'utilisateur valide ensuite sa demande : le client envoie \code{POST /api/tickets} avec le jeton JWT dans l'en-tête \code{Authorization}, Nginx transmet la requête authentifiée, le contrôleur appelle \texttt{TicketService.creer} et le service exécute \texttt{findActiveForUpdate()} puis l'enregistrement du ticket et de son historique initial. La base renvoie le ticket persisté avec son identifiant et sa référence, le service retourne un \code{TicketResponse} et le contrôleur répond \code{201 Created} avec l'en-tête \code{Location} ; l'application affiche alors la demande créée.
+
+Deux cas d'erreur complètent ce scénario. Si le jeton est absent, invalide ou expiré, la requête n'est pas authentifiée et l'API retourne \code{401 Unauthorized} au format \code{ErreurResponse}, sans créer de ticket ; l'application supprime le jeton stocké et redirige vers la connexion. Si les données sont invalides (titre de moins de cinq caractères, description ou catégorie absente, priorité invalide), la validation Bean Validation ou le service lève une erreur interceptée par \texttt{GlobalExceptionHandler}, qui répond \code{400 Bad Request} avec un message lisible et la liste \code{details} au format \code{champ : message} ; l'application reporte ces erreurs dans le formulaire.
+
+\section{Choix de persistance et d'intégrité}
+
+\begin{itemize}
+  \item \textbf{Héritage JPA} : la hiérarchie des utilisateurs utilise \code{InheritanceType.SINGLE\_TABLE} avec la colonne discriminante \texttt{role} (\code{@DiscriminatorColumn(name = "role")}). Les sous-classes \texttt{Agent}, \texttt{Adjoint} et \texttt{Admin} portent respectivement les valeurs \texttt{AGENT}, \texttt{ADJOINT} et \texttt{ADMIN} ; \texttt{User} conserve la valeur par défaut \texttt{USER}. Ce choix évite les jointures et les tables multiples tout en conservant un modèle orienté objet.
+  \item \textbf{Contraintes déclaratives} : l'unicité de l'email, du nom de catégorie, du libellé d'année et de la référence de ticket est garantie par des contraintes SQL, doublées par des vérifications de service pour produire des messages métier lisibles.
+  \item \textbf{Intégrité référentielle} : les associations \texttt{Ticket--Category}, \texttt{Ticket--User} (créateur), \texttt{Ticket--Agent} (assigné), \texttt{Ticket--AnneeAcademique}, \texttt{StatusHistory--Ticket}, \texttt{Comment--Ticket} et \texttt{Rapport--Adjoint} sont des relations \code{ManyToOne} avec clés étrangères.
+  \item \textbf{Cycle de vie des collections} : \texttt{Ticket.historique} et \texttt{Ticket.commentaires} sont des \code{OneToMany} en cascade \code{ALL} avec \code{orphanRemoval=true}, ordonnées par date. Les entités liées sont chargées en mode \code{LAZY} et les repositories utilisent des \code{EntityGraph} pour éviter les problèmes de performance ou de sérialisation.
+  \item \textbf{Concurrence} : la génération de référence et l'archivage utilisent \code{@Lock(LockModeType.PESSIMISTIC\_WRITE)} sur l'année académique active (\code{findActiveForUpdate}), ce qui sérialise les opérations concurrentes sur le compteur et sur la bascule d'année.
+  \item \textbf{Migrations} : le schéma est géré par Flyway (\code{V1\_\_schema\_initial.sql}) et Hibernate est configuré en \code{ddl-auto=validate} en développement et en production ; les tests utilisent H2 avec \code{create-drop}. Aucun secret n'est stocké dans les migrations.
+\end{itemize}
+
+\section{Modèle relationnel et stratégie de persistance}
+
+Le schéma relationnel comporte sept tables principales : \texttt{users}, \texttt{categories}, \texttt{annees\_academiques}, \texttt{tickets}, \texttt{status\_history}, \texttt{comments} et \texttt{rapports}. Le tableau~\ref{tab:schema} en présente les contraintes et les index.
+
+\begin{table}[H]
+\centering
+\caption{Structure relationnelle et contraintes principales.}
+\label{tab:schema}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.85cm} Y L{4.7cm}@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Table} & \thd{Colonnes principales} & \thd{Contraintes et index} \\
+\midrule
+\texttt{users} & \texttt{id}, \texttt{nom}, \texttt{email}, \texttt{mot\_de\_passe}, \texttt{actif}, \texttt{role} & Clé primaire ; \texttt{UNIQUE(email)}. \\
+\texttt{categories} & \texttt{id}, \texttt{nom} & Clé primaire ; \texttt{UNIQUE(nom)}. \\
+\texttt{annees\_academiques} & \texttt{id}, \texttt{libelle}, \texttt{date\_debut}, \texttt{date\_fin}, \texttt{active}, \texttt{archivee}, \texttt{compteur\_reference} & Clé primaire ; \texttt{UNIQUE(libelle)}. \\
+\texttt{tickets} & \texttt{id}, \texttt{reference}, \texttt{titre}, \texttt{description}, \texttt{date\_creation}, \texttt{priorite}, \texttt{statut}, \texttt{archive}, clés étrangères & \texttt{UNIQUE(reference)} ; index sur créateur, agent, année, statut, priorité ; clés étrangères vers \texttt{users}, \texttt{categories}, \texttt{annees\_academiques}. \\
+\texttt{status\_history} & \texttt{id}, \texttt{ticket\_id}, \texttt{ancien\_statut}, \texttt{nouveau\_statut}, \texttt{date\_changement}, \texttt{auteur\_id} & Clé étrangère ticket et auteur ; index sur \texttt{ticket\_id}. \\
+\texttt{comments} & \texttt{id}, \texttt{ticket\_id}, \texttt{auteur\_id}, \texttt{texte}, \texttt{date\_commentaire} & Clés étrangères ; index sur \texttt{ticket\_id}. \\
+\texttt{rapports} & \texttt{id}, \texttt{titre}, \texttt{periode}, \texttt{contenu}, \texttt{date\_creation}, \texttt{statut}, \texttt{auteur\_id} & Clé étrangère auteur ; index sur \texttt{auteur\_id}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion}
+
+La conception fournit une vision cohérente du domaine et des interactions, indépendante du frontend retenu : cas d'utilisation, classes, séquence de création et modèle relationnel se complètent. Le chapitre suivant décrit la réalisation concrète de cette conception dans le backend Spring Boot.

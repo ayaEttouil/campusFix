@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="680" viewBox="0 0 1400 680">
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+      .sys-title { font-size: 19px; font-weight: 700; fill: #1b3a8a; }
+      .uc { fill: #ffffff; stroke: #1b3a8a; stroke-width: 1.8; }
+      .uc-label { font-size: 13px; font-weight: 600; text-anchor: middle; fill: #17315f; }
+      .actor-label { font-size: 13px; font-weight: 700; text-anchor: middle; }
+      .assoc { fill: none; stroke-width: 1.7; opacity: .55; }
+      .extend { fill: none; stroke: #64748b; stroke-width: 1.7; stroke-dasharray: 6 5; marker-end: url(#open); }
+      .legend-title { font-size: 13px; font-weight: 700; fill: #1b3a8a; }
+      .legend-item { font-size: 12px; fill: #334155; }
+      .footnote { font-size: 11px; fill: #64748b; }
+    </style>
+    <marker id="open" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3.2 L0,6.4" fill="none" stroke="#64748b" stroke-width="1.2"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="680" fill="#ffffff"/>
+  <rect x="210" y="20" width="985" height="640" rx="18" fill="#f8fafd" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text class="sys-title" x="234" y="51">Système CampusFix</text>
+
+  <!-- Associations acteurs -> cas d'utilisation (tracées avant les ellipses) -->
+  <line class="assoc" x1="126" y1="112" x2="475" y2="108" stroke="#64748b"/>
+  <line class="assoc" x1="126" y1="232" x2="475" y2="198" stroke="#1b3a8a"/>
+  <line class="assoc" x1="126" y1="232" x2="475" y2="378" stroke="#1b3a8a"/>
+  <line class="assoc" x1="126" y1="232" x2="475" y2="468" stroke="#1b3a8a"/>
+  <line class="assoc" x1="126" y1="232" x2="890" y2="108" stroke="#1b3a8a"/>
+  <line class="assoc" x1="126" y1="352" x2="475" y2="378" stroke="#0f766e"/>
+  <line class="assoc" x1="126" y1="352" x2="475" y2="558" stroke="#0f766e"/>
+  <line class="assoc" x1="126" y1="352" x2="890" y2="198" stroke="#0f766e"/>
+  <line class="assoc" x1="126" y1="472" x2="475" y2="378" stroke="#7c3aed"/>
+  <line class="assoc" x1="126" y1="472" x2="890" y2="198" stroke="#7c3aed"/>
+  <line class="assoc" x1="126" y1="472" x2="890" y2="288" stroke="#7c3aed"/>
+  <line class="assoc" x1="126" y1="472" x2="890" y2="378" stroke="#7c3aed"/>
+  <line class="assoc" x1="126" y1="592" x2="890" y2="198" stroke="#b45309"/>
+  <line class="assoc" x1="126" y1="592" x2="890" y2="378" stroke="#b45309"/>
+  <line class="assoc" x1="126" y1="592" x2="890" y2="468" stroke="#b45309"/>
+  <line class="assoc" x1="126" y1="592" x2="890" y2="558" stroke="#b45309"/>
+
+  <!-- Cas d'utilisation colonne gauche -->
+  <g>
+    <ellipse class="uc" cx="475" cy="108" rx="155" ry="27"/>
+    <text class="uc-label" x="475" y="113">S'authentifier</text>
+    <ellipse class="uc" cx="475" cy="198" rx="155" ry="27"/>
+    <text class="uc-label" x="475" y="203">Créer une demande</text>
+    <ellipse class="uc" cx="475" cy="288" rx="155" ry="27"/>
+    <text class="uc-label" x="475" y="293">Suggérer catégorie &amp; priorité</text>
+    <ellipse class="uc" cx="475" cy="378" rx="155" ry="27"/>
+    <text class="uc-label" x="475" y="383">Consulter / commenter une demande</text>
+    <ellipse class="uc" cx="475" cy="468" rx="155" ry="27"/>
+    <text class="uc-label" x="475" y="473" style="font-size:12.2px">Modifier une demande (NOUVELLE)</text>
+    <ellipse class="uc" cx="475" cy="558" rx="155" ry="27"/>
+    <text class="uc-label" x="475" y="563">Changer le statut d'une demande</text>
+  </g>
+
+  <!-- Cas d'utilisation colonne droite -->
+  <g>
+    <ellipse class="uc" cx="890" cy="108" rx="155" ry="27"/>
+    <text class="uc-label" x="890" y="113">Gérer son profil</text>
+    <ellipse class="uc" cx="890" cy="198" rx="155" ry="27"/>
+    <text class="uc-label" x="890" y="203">Suivre le tableau de bord</text>
+    <ellipse class="uc" cx="890" cy="288" rx="155" ry="27"/>
+    <text class="uc-label" x="890" y="293">Attribuer une demande</text>
+    <ellipse class="uc" cx="890" cy="378" rx="155" ry="27"/>
+    <text class="uc-label" x="890" y="383">Rédiger / envoyer des rapports</text>
+    <ellipse class="uc" cx="890" cy="468" rx="155" ry="27"/>
+    <text class="uc-label" x="890" y="473">Archiver l'année académique</text>
+    <ellipse class="uc" cx="890" cy="558" rx="155" ry="27"/>
+    <text class="uc-label" x="890" y="563">Gérer utilisateurs &amp; catégories</text>
+  </g>
+
+  <!-- Relation extend : la suggestion étend la création -->
+  <path class="extend" d="M475 259 L475 228"/>
+  <text x="488" y="248" font-size="11" fill="#64748b" font-weight="600">«extend»</text>
+
+  <!-- Acteurs -->
+  <g stroke-width="2" fill="none">
+    <!-- Visiteur -->
+    <g stroke="#64748b">
+      <circle cx="85" cy="66" r="11" fill="#ffffff"/>
+      <line x1="85" y1="77" x2="85" y2="106"/>
+      <line x1="66" y1="87" x2="104" y2="87"/>
+      <line x1="85" y1="106" x2="69" y2="130"/>
+      <line x1="85" y1="106" x2="101" y2="130"/>
+    </g>
+    <text class="actor-label" x="85" y="152" fill="#64748b">Visiteur</text>
+
+    <!-- Utilisateur -->
+    <g stroke="#1b3a8a">
+      <circle cx="85" cy="186" r="11" fill="#ffffff"/>
+      <line x1="85" y1="197" x2="85" y2="226"/>
+      <line x1="66" y1="207" x2="104" y2="207"/>
+      <line x1="85" y1="226" x2="69" y2="250"/>
+      <line x1="85" y1="226" x2="101" y2="250"/>
+    </g>
+    <text class="actor-label" x="85" y="272" fill="#1b3a8a">Utilisateur (USER)</text>
+
+    <!-- Agent -->
+    <g stroke="#0f766e">
+      <circle cx="85" cy="306" r="11" fill="#ffffff"/>
+      <line x1="85" y1="317" x2="85" y2="346"/>
+      <line x1="66" y1="327" x2="104" y2="327"/>
+      <line x1="85" y1="346" x2="69" y2="370"/>
+      <line x1="85" y1="346" x2="101" y2="370"/>
+    </g>
+    <text class="actor-label" x="85" y="392" fill="#0f766e">Agent (AGENT)</text>
+
+    <!-- Adjoint -->
+    <g stroke="#7c3aed">
+      <circle cx="85" cy="426" r="11" fill="#ffffff"/>
+      <line x1="85" y1="437" x2="85" y2="466"/>
+      <line x1="66" y1="447" x2="104" y2="447"/>
+      <line x1="85" y1="466" x2="69" y2="490"/>
+      <line x1="85" y1="466" x2="101" y2="490"/>
+    </g>
+    <text class="actor-label" x="85" y="512" fill="#7c3aed">Adjoint (ADJOINT)</text>
+
+    <!-- Admin -->
+    <g stroke="#b45309">
+      <circle cx="85" cy="546" r="11" fill="#ffffff"/>
+      <line x1="85" y1="557" x2="85" y2="586"/>
+      <line x1="66" y1="567" x2="104" y2="567"/>
+      <line x1="85" y1="586" x2="69" y2="610"/>
+      <line x1="85" y1="586" x2="101" y2="610"/>
+    </g>
+    <text class="actor-label" x="85" y="632" fill="#b45309">Admin (ADMIN)</text>
+  </g>
+
+  <!-- Légende -->
+  <rect x="1210" y="55" width="175" height="275" rx="12" fill="#f8fafd" stroke="#cbd5e1"/>
+  <text class="legend-title" x="1226" y="82">Acteurs &amp; rôles</text>
+  <line x1="1226" y1="100" x2="1258" y2="100" stroke="#64748b" stroke-width="4"/>
+  <text class="legend-item" x="1268" y="104">Visiteur</text>
+  <line x1="1226" y1="128" x2="1258" y2="128" stroke="#1b3a8a" stroke-width="4"/>
+  <text class="legend-item" x="1268" y="132">Utilisateur</text>
+  <line x1="1226" y1="156" x2="1258" y2="156" stroke="#0f766e" stroke-width="4"/>
+  <text class="legend-item" x="1268" y="160">Agent</text>
+  <line x1="1226" y1="184" x2="1258" y2="184" stroke="#7c3aed" stroke-width="4"/>
+  <text class="legend-item" x="1268" y="188">Adjoint</text>
+  <line x1="1226" y1="212" x2="1258" y2="212" stroke="#b45309" stroke-width="4"/>
+  <text class="legend-item" x="1268" y="216">Administrateur</text>
+  <line x1="1226" y1="238" x2="1258" y2="238" stroke="#64748b" stroke-width="1.7" stroke-dasharray="5 4"/>
+  <text class="legend-item" x="1268" y="242">«extend»</text>
+  <text class="footnote" x="1226" y="274">4 rôles métier + visiteur</text>
+  <text class="footnote" x="1226" y="292">12 cas d'utilisation</text>
+  <text class="footnote" x="1226" y="310">CampusFix — UML</text>
+</svg>

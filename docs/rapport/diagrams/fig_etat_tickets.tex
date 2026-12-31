@@ -1,0 +1,61 @@
+% Automate des statuts d'un ticket
+\begingroup
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  state/.style={
+    draw=#1, fill=#1!10, rounded corners=7pt,
+    minimum width=2.65cm, minimum height=1.05cm,
+    align=center, font=\sffamily\bfseries\small, inner sep=4pt, line width=0.75pt
+  },
+  trans/.style={-{Latex[length=2.2mm,width=1.6mm]}, draw=cfgris!80!black, line width=0.75pt},
+  translabel/.style={font=\sffamily\scriptsize, text=cfdark, fill=white, inner sep=1.5pt, align=center},
+  initial/.style={circle, fill=cfdark, inner sep=0pt, minimum size=0.32cm},
+  finalstate/.style={circle, draw=cfdark, line width=0.8pt, minimum size=0.38cm, inner sep=0pt, path picture={\fill (path picture bounding box.center) circle (0.11cm);}}
+]
+
+% États
+\node[initial] (start) at (-8.55,0.2) {};
+\node[state=cfblue] (nouvelle) at (-6.4,0.2) {NOUVELLE};
+\node[state=cforange] (encours) at (-1.8,1.8) {EN\_COURS};
+\node[state=cfpurple] (attente) at (2.8,1.8) {EN\_ATTENTE};
+\node[state=cfgreen] (cloturee) at (6.7,0.2) {CLOTURÉE};
+\node[finalstate] (fin) at (9.0,0.2) {};
+
+% Transitions
+\draw[trans] (start) -- (nouvelle.west);
+
+\draw[trans] (nouvelle.north) to[bend left=12]
+  node[translabel, above=2pt] {démarrer\\\footnotesize(agent actif assigné)} (encours.west);
+
+\draw[trans] (encours) -- node[translabel, above=2pt, text width=2.2cm] {mettre en attente} (attente);
+
+\draw[trans] (attente.north) to[bend right=26]
+  node[translabel, above=2pt] {reprendre} (encours.north);
+
+\draw[trans] (encours.south east) --
+  node[translabel, pos=0.55, below right=1pt] {clôturer} (cloturee.north west);
+
+\draw[trans] (attente.south east) --
+  node[translabel, pos=0.5, above right=1pt] {clôturer} (cloturee.north);
+
+\draw[trans] (nouvelle.south) to[bend right=30]
+  node[translabel, below=2pt] {clôture directe} (cloturee.south);
+
+\draw[trans] (cloturee.east) -- (fin.west);
+
+% Notes
+\node[
+  draw=cfgold!80!black, fill=cfgold!8, rounded corners=2.5pt,
+  text width=13.2cm, align=left, font=\sffamily\scriptsize, inner sep=5pt
+] at (0.2,-5.35) {
+  \textbf{Règles associées à l'automate}\\[2pt]
+  \textbullet{} L'entrée dans \code{EN\_COURS} exige qu'un agent actif soit assigné au ticket.\\
+  \textbullet{} Chaque transition valide crée une ligne \code{StatusHistory} (ancien statut, nouveau statut, auteur, date).\\
+  \textbullet{} \code{CLOTUREE} est terminale : plus de modification, de commentaire ni de changement de statut.\\
+  \textbullet{} Un ticket dont \code{archive = true} est en lecture seule pour tous les rôles.
+};
+
+\end{tikzpicture}
+\endgroup

@@ -1,0 +1,233 @@
+\appendix
+
+\chapter{Exemples de requêtes et de réponses de l'API}
+\label{ann:exemples}
+
+Cette annexe présente des échanges représentatifs au format JSON, conformes aux DTO du backend. Les jetons et mots de passe sont remplacés par des valeurs génériques.
+
+\section{Connexion}
+
+\begin{lstlisting}[style=cfjson,caption={Requête \code{POST /api/auth/login}.}]
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@campusfix.ma",
+  "motDePasse": "<mot-de-passe>"
+}
+\end{lstlisting}
+
+\needspace{6.5cm}
+\begin{lstlisting}[style=cfjson,caption={Réponse 200 de connexion.}]
+{
+  "token": "<jwt>",
+  "type": "Bearer",
+  "expiresIn": 86400,
+  "role": "USER",
+  "utilisateur": {
+    "id": 4,
+    "nom": "Étudiant CampusFix",
+    "email": "user@campusfix.ma",
+    "role": "USER",
+    "actif": true
+  }
+}
+\end{lstlisting}
+
+\section{Création d'un ticket}
+
+\begin{lstlisting}[style=cfjson,caption={Requête \code{POST /api/tickets}.}]
+{
+  "titre": "Wifi indisponible au deuxième étage",
+  "description": "Le réseau sans fil ne se connecte plus depuis ce matin.",
+  "priorite": "HAUTE",
+  "categorieId": 1
+}
+\end{lstlisting}
+
+\needspace{8cm}
+\begin{lstlisting}[style=cfjson,caption={Réponse 201 de création (extrait).}]
+{
+  "id": 41,
+  "reference": "CF-2026-0041",
+  "titre": "Wifi indisponible au deuxième étage",
+  "description": "Le réseau sans fil ne se connecte plus depuis ce matin.",
+  "dateCreation": "2026-11-22T15:04:12",
+  "priorite": "HAUTE",
+  "statut": "NOUVELLE",
+  "categorie": { "id": 1, "nom": "Réseau" },
+  "createur": {
+    "id": 4,
+    "nom": "Étudiant CampusFix",
+    "email": "user@campusfix.ma",
+    "role": "USER"
+  },
+  "anneeAcademique": { "id": 1, "libelle": "2026-2027" },
+  "archive": false
+}
+\end{lstlisting}
+
+\section{Suggestion intelligente}
+
+\begin{lstlisting}[style=cfjson,caption={Requête \code{POST /api/tickets/suggestion}.}]
+{
+  "description": "Le wifi est en panne totale au deuxième étage"
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=cfjson,caption={Réponse de suggestion.}]
+{
+  "categorieId": 1,
+  "categorie": "Réseau",
+  "priorite": "HAUTE"
+}
+\end{lstlisting}
+
+\section{Erreur métier et archivage}
+
+\begin{lstlisting}[style=cfjson,caption={Réponse 409 pour une transition interdite.}]
+{
+  "timestamp": "2026-11-22T15:10:03Z",
+  "status": 409,
+  "erreur": "Règle métier",
+  "message": "Transition de statut non autorisée : NOUVELLE -> EN_ATTENTE.",
+  "chemin": "/api/tickets/41/statut",
+  "details": []
+}
+\end{lstlisting}
+
+\needspace{10.5cm}
+\begin{lstlisting}[style=cfjson,caption={Réponse de l'archivage annuel (extrait).}]
+{
+  "anneeArchivee": {
+    "id": 1,
+    "libelle": "2026-2027",
+    "active": false,
+    "archivee": true,
+    "compteurReference": 40
+  },
+  "nouvelleAnnee": {
+    "id": 2,
+    "libelle": "2027-2028",
+    "dateDebut": "2027-09-01",
+    "dateFin": "2028-08-31",
+    "active": true,
+    "archivee": false,
+    "compteurReference": 0
+  },
+  "choix": "REPORTER",
+  "ticketsArchives": 40,
+  "ticketsCloturesAutomatiquement": 0,
+  "ticketsReportes": 3
+}
+\end{lstlisting}
+
+\chapter{Variables d'environnement et profils}
+\label{ann:variables}
+
+\begin{table}[H]
+\centering
+\caption{Variables d'environnement du backend.}
+\label{tab:env}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{3.8cm} C{1.9cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Variable} & \thd{Obligatoire} & \thd{Description / exemple} \\
+\midrule
+\code{DB\_URL} & Oui (prod) & URL JDBC PostgreSQL : \code{jdbc:postgresql://localhost:5432/campusfix}. \\
+\code{DB\_USER} & Oui (prod) & Utilisateur PostgreSQL dédié, par exemple \code{campusfix}. \\
+\code{DB\_PASSWORD} & Oui (prod) & Mot de passe fort de la base. \\
+\code{JWT\_SECRET} & Oui & Secret de signature, 32 caractères minimum ; généré par \code{openssl rand -base64 48}. \\
+\code{JWT\_EXPIRATION\_MS} & Non & Durée du jeton en millisecondes (86400000 par défaut, soit 24 h). \\
+\code{SERVER\_PORT} & Non & Port HTTP interne (8080 par défaut). \\
+\code{CORS\_ALLOWED\_ORIGINS} & Oui (prod) & Origines autorisées, séparées par des virgules. \\
+\code{INIT\_DEMO\_PASSWORD} & Non (dev) & Mot de passe des comptes de démonstration en profil \code{dev}, entre 8 et 72 octets. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des fichiers de configuration.}
+\label{tab:fichiers-config}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.8cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Fichier} & \thd{Rôle} \\
+\midrule
+\code{application.yml} & Configuration commune : nom, profil par défaut \code{dev}, Jackson, JPA, Flyway, OpenAPI, CORS, JWT, suggestion, initialisation. \\
+\code{application-dev.yml} & PostgreSQL local, \code{ddl-auto=validate}, données initiales et jeu enrichi activés, paramètres de démonstration. \\
+\code{application-test.yml} & H2 en mémoire (mode PostgreSQL), secret et expiration de test, Flyway désactivé, initialisation désactivée. \\
+\code{application-prod.yml} & Variables d'environnement, Flyway actif, \code{clean-disabled}, arrêt gracieux, journalisation INFO. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{encadre}[Bonne pratique]
+Le secret JWT doit rester stable entre les redémarrages, sinon tous les jetons émis deviennent invalides. En production, \code{app.initial-data.enabled} reste à \code{false}, Swagger UI est protégé par le reverse proxy et PostgreSQL n'écoute que sur la boucle locale.
+\end{encadre}
+
+\chapter{Guide de lancement et de test}
+\label{ann:lancement}
+
+\section{Backend en mode démonstration}
+
+Sous Windows, le script \code{run-demo.bat} démarre le backend avec le profil \code{test} (H2 en mémoire) et le jeu de démonstration. L'API écoute sur \code{http://localhost:8080} et Swagger UI est disponible sur \code{http://localhost:8080/swagger-ui.html}.
+
+\begin{lstlisting}[style=cfjson,caption={Commandes backend (Linux/macOS ou Windows avec \code{mvnw.cmd}).}]
+cd backend_campusfix
+./mvnw clean test
+./mvnw spring-boot:run
+./mvnw clean package
+java -jar target/campusfix-backend-1.0.0.jar --spring.profiles.active=prod
+\end{lstlisting}
+
+Avec PostgreSQL en développement, exporter \code{DB\_URL}, \code{DB\_USER}, \code{DB\_PASSWORD} et \code{JWT\_SECRET} avant de lancer l'application. La base et l'utilisateur se créent avec les ordres SQL indiqués dans le README backend ; Flyway applique ensuite la migration \code{V1\_\_schema\_initial.sql}.
+
+\section{Application mobile}
+
+\begin{lstlisting}[style=cfjson,caption={Commandes Flutter.}]
+cd mobile_campusfix
+flutter pub get
+flutter analyze
+flutter test
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com
+\end{lstlisting}
+
+L'aperçu web se lance avec \code{run-web.bat} (adresse \code{http://localhost:4200}) ou \code{run-android.bat} pour un émulateur ou un appareil Android. Le compte de démonstration et le mot de passe sont définis par la configuration du profil \code{dev} ; ils ne doivent pas être réutilisés en production.
+
+\section{Console web Angular (cible)}
+
+\begin{lstlisting}[style=cfjson,caption={Commandes de développement et de build de la console Angular.}]
+cd web_campusfix
+npm ci
+npx ng serve --port 4300 --proxy-config proxy.conf.json
+npm test -- --watch=false --browsers=ChromeHeadless
+npm run build -- --configuration production
+\end{lstlisting}
+
+Le serveur de développement Angular écoute sur \code{http://localhost:4300} et redirige les appels \code{/api} vers le backend sur \code{http://localhost:8080}, ce qui reproduit le fonctionnement same-origin de la production. Le build de production est déposé dans \code{/var/www/campusfix/admin} et servi par Nginx sous \code{/admin/} avec repli SPA. Aucun secret n'est embarqué dans le bundle : le jeton est fourni à l'exécution par l'utilisateur connecté et l'URL d'API reste relative.
+
+\section{Repères de dépannage}
+
+\begin{table}[H]
+\centering
+\caption{Symptômes fréquents et pistes de résolution.}
+\label{tab:depannage}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.7cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Symptôme} & \thd{Piste} \\
+\midrule
+Erreur de connexion PostgreSQL & Vérifier \code{DB\_URL}, le service PostgreSQL et les droits de l'utilisateur. \\
+Échec de validation Flyway & Ne pas modifier une migration déjà appliquée ; créer une nouvelle migration. \\
+401 sur toutes les routes protégées & Jeton absent ou expiré, ou \code{JWT\_SECRET} modifié depuis l'émission. \\
+403 sur une ressource & Rôle insuffisant ou ticket non visible par l'utilisateur. \\
+Erreur CORS côté client web & Vérifier \code{CORS\_ALLOWED\_ORIGINS} et l'origine exacte du client. \\
+Le service systemd ne démarre pas & Consulter \code{journalctl -u campusfix-backend} et le fichier d'environnement. \\
+API inaccessible depuis l'émulateur & Utiliser \code{10.0.2.2} pour l'hôte ou passer l'URL via \code{--dart-define}. \\
+Écran blanc après déploiement Angular & Vérifier \code{baseHref} (\code{/admin/}), le repli \code{try\_files} vers \code{/admin/index.html} et la présence des fichiers dans le répertoire Nginx. \\
+\bottomrule
+\end{tabularx}
+\end{table}

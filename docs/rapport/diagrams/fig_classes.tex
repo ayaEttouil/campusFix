@@ -1,0 +1,250 @@
+% Diagramme de classes du domaine CampusFix (paysage)
+\begingroup
+\renewcommand{\arraystretch}{1.03}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[
+  font=\scriptsize,
+  umlclass/.style={
+    draw=cfblue!72!black, line width=0.6pt, rounded corners=2pt,
+    align=left, inner sep=3.2pt, text=cfdark,
+    rectangle split, rectangle split parts=3,
+    rectangle split part fill={cfblue!13,white,white}
+  },
+  assoc/.style={draw=cfgris!80!black, line width=0.6pt},
+  heritage/.style={-{Triangle[open,length=7.5pt,width=8.5pt]}, draw=cfblue!75!black, line width=0.7pt},
+  mult/.style={font=\sffamily\scriptsize\bfseries, text=cfblue!85!black, fill=white, inner sep=1pt},
+  rolelab/.style={font=\scriptsize\itshape, text=cfgris!90!black, fill=white, inner sep=1.2pt},
+  note/.style={
+    draw=cfgreen!65!black, fill=cfgreen!5, rounded corners=2pt,
+    align=left, font=\sffamily\scriptsize, inner sep=4pt, line width=0.5pt
+  }
+]
+
+% ------------------------------------------------------------------
+% Classes
+% ------------------------------------------------------------------
+\node[umlclass, text width=4.75cm] (UserC) at (-8.7,5.5) {
+  \textbf{User}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - nom : String\\
+  - email : String \{unique\}\\
+  - motDePasse : String (BCrypt)\\
+  - actif : boolean
+  \end{tabular}
+  \nodepart{third}
+  \begin{tabular}{@{}l@{}}
+  + getRole() : Role
+  \end{tabular}
+};
+
+\node[umlclass, text width=2.65cm] (AgentC) at (-10.4,2.05) {
+  \textbf{Agent}
+  \nodepart{second}\mbox{}
+  \nodepart{third}+ getRole() : Role
+};
+\node[umlclass, text width=2.65cm] (AdjointC) at (-7.55,2.05) {
+  \textbf{Adjoint}
+  \nodepart{second}\mbox{}
+  \nodepart{third}+ getRole() : Role
+};
+\node[umlclass, text width=2.65cm] (AdminC) at (-4.7,2.05) {
+  \textbf{Admin}
+  \nodepart{second}\mbox{}
+  \nodepart{third}+ getRole() : Role
+};
+
+\node[umlclass, text width=6.25cm] (TicketC) at (0.7,-0.75) {
+  \textbf{Ticket}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - reference : String \{unique, CF-AAAA-0001\}\\
+  - titre : String [5..100]\\
+  - description : String [$\leq$ 4000]\\
+  - dateCreation : LocalDateTime\\
+  - priorite : Priorite\\
+  - statut : StatutTicket\\
+  - archive : boolean\\
+  - createur : User\\
+  - agentAssigne : Agent \{0..1\}\\
+  - categorie : Category
+  \end{tabular}
+  \nodepart{third}
+  \begin{tabular}{@{}l@{}}
+  + ajouterHistorique(h : StatusHistory) : void\\
+  + ajouterCommentaire(c : Comment) : void
+  \end{tabular}
+};
+
+\node[umlclass, text width=3.85cm] (CategoryC) at (-9.2,-2.1) {
+  \textbf{Category}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - nom : String \{unique\}
+  \end{tabular}
+  \nodepart{third}\mbox{}
+};
+
+\node[umlclass, text width=4.95cm] (AnneeC) at (-8.9,-5.55) {
+  \textbf{AnneeAcademique}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - libelle : String \{unique\}\\
+  - dateDebut : LocalDate\\
+  - dateFin : LocalDate\\
+  - active : boolean\\
+  - archivee : boolean\\
+  - compteurReference : int
+  \end{tabular}
+  \nodepart{third}\mbox{}
+};
+
+\node[umlclass, text width=5.0cm] (StatusC) at (8.85,1.1) {
+  \textbf{StatusHistory}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - ancienStatut : StatutTicket\\
+  - nouveauStatut : StatutTicket\\
+  - dateChangement : LocalDateTime\\
+  - auteur : User
+  \end{tabular}
+  \nodepart{third}\mbox{}
+};
+
+\node[umlclass, text width=5.0cm] (CommentC) at (8.85,-2.55) {
+  \textbf{Comment}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - texte : String [$\leq$ 2000]\\
+  - date : LocalDateTime\\
+  - auteur : User
+  \end{tabular}
+  \nodepart{third}\mbox{}
+};
+
+\node[umlclass, text width=5.15cm] (RapportC) at (8.85,5.05) {
+  \textbf{Rapport}
+  \nodepart{second}
+  \begin{tabular}{@{}l@{}}
+  - id : Long\\
+  - titre : String [$\leq$ 150]\\
+  - periode : String [$\leq$ 30]\\
+  - contenu : String [$\leq$ 20000]\\
+  - dateCreation : LocalDateTime\\
+  - statut : StatutRapport\\
+  - auteur : Adjoint
+  \end{tabular}
+  \nodepart{third}\mbox{}
+};
+
+% Note de conception
+\node[note, text width=5.3cm] at (2.9,5.55) {
+  \textbf{Héritage JPA}\\
+  Une seule table \code{users}, colonne discriminante \code{role} (USER, AGENT, ADJOINT, ADMIN).\\
+  Agent, Adjoint et Admin héritent de User.
+};
+
+% Points remarquables des associations
+\coordinate (TicketNorthTarget) at ($(TicketC.north)+(-0.7,0)$);
+\coordinate (MidUserTicket) at ($(UserC.east)!0.52!(TicketNorthTarget)$);
+\coordinate (TicketWestAgent) at ($(TicketC.west)+(0,1.4)$);
+\coordinate (TicketWestCategory) at ($(TicketC.west)+(0,-1.35)$);
+
+% ------------------------------------------------------------------
+% Associations et héritage (arrière-plan)
+% ------------------------------------------------------------------
+\begin{scope}[on background layer]
+  % Héritage
+  \draw[assoc] (AgentC.north) -- (-10.4,3.38) -- (-8.7,3.38);
+  \draw[assoc] (AdjointC.north) -- (-7.55,3.38) -- (-8.7,3.38);
+  \draw[assoc] (AdminC.north) -- (-4.7,3.38) -- (-8.7,3.38);
+  \draw[heritage] (-8.7,3.38) -- ($(UserC.south)+(0,-0.05)$);
+
+  % User -- Ticket (créateur)
+  \draw[assoc] (UserC.east) -- (TicketNorthTarget);
+
+  % Agent -- Ticket (agent assigné)
+  \draw[assoc] (AgentC.south) -- (-10.4,0.65) -- (TicketWestAgent);
+
+  % Ticket -- Category
+  \draw[assoc] (CategoryC.east) -- (TicketWestCategory);
+
+  % Ticket -- AnneeAcademique
+  \draw[assoc] (AnneeC.north) -- ++(0,0.3) -| ($(TicketC.south)+(-1.5,0)$);
+
+  % Ticket -- StatusHistory
+  \draw[assoc] (TicketC.east) -- (StatusC.west);
+
+  % Ticket -- Comment
+  \draw[assoc] (TicketC.east) -- (CommentC.west);
+
+  % Adjoint -- Rapport (rédaction)
+  \draw[assoc, rounded corners=2pt]
+    (AdjointC.south) -- (-7.55,0.6) -- (-11.92,0.6) -- (-11.92,7.55) --
+    (8.85,7.55) -- (RapportC.north);
+\end{scope}
+
+% ------------------------------------------------------------------
+% Multiplicités et rôles (placés à l'extérieur des classes)
+% ------------------------------------------------------------------
+% User -- Ticket
+\node[mult, anchor=south west] at ($(UserC.east)+(0.12,0.16)$) {1};
+\node[mult, anchor=south west] at ($(TicketNorthTarget)+(0.08,0.12)$) {0..*};
+\node[rolelab, anchor=south] at ($(MidUserTicket)+(0,0.12)$) {crée};
+
+% Agent -- Ticket
+\node[mult, anchor=north west] at (-10.28,0.57) {0..1};
+\node[mult, anchor=south east] at ($(TicketC.west)+(-0.12,1.58)$) {0..*};
+\node[rolelab, anchor=south] at (-6.5,0.7) {assigné à};
+
+% Category -- Ticket
+\node[mult, anchor=south west] at ($(CategoryC.east)+(0.12,0.1)$) {1};
+\node[mult, anchor=south east] at ($(TicketC.west)+(-0.12,-1.15)$) {0..*};
+\node[rolelab, anchor=south] at (-5.2,-1.95) {catégorise};
+
+% AnneeAcademique -- Ticket
+\node[mult, anchor=south] at (-9.15,-3.82) {1};
+\node[mult, anchor=north east] at (-1.28,-3.7) {0..*};
+\node[rolelab, anchor=south] at (-5.1,-3.56) {regroupe};
+
+% Ticket -- StatusHistory
+\node[mult, anchor=south west] at ($(TicketC.east)+(0.15,0.2)$) {1};
+\node[mult, anchor=south east] at ($(StatusC.west)+(-0.15,0.2)$) {0..*};
+\node[rolelab, anchor=south] at (5.15,0.42) {historise};
+
+% Ticket -- Comment
+\node[mult, anchor=north west] at ($(TicketC.east)+(0.15,-0.18)$) {1};
+\node[mult, anchor=north east] at ($(CommentC.west)+(-0.15,-0.18)$) {0..*};
+\node[rolelab, anchor=north] at (5.15,-1.72) {commentaires};
+
+% Adjoint -- Rapport
+\node[mult, anchor=west] at (-7.45,1.05) {1};
+\node[mult, anchor=west] at (8.72,7.18) {0..*};
+\node[rolelab, anchor=south] at (4.2,7.62) {rédige};
+
+% ------------------------------------------------------------------
+% Énumérations
+% ------------------------------------------------------------------
+\node[
+  draw=cfgold!80!black, fill=cfgold!7, rounded corners=2.5pt,
+  align=left, font=\scriptsize, inner sep=5pt, text width=10.1cm
+] at (2.5,-5.82) {
+  \textbf{Énumérations du domaine}\\[2pt]
+  \begin{tabular}{@{}l@{}}
+  \code{Role} : USER, AGENT, ADJOINT, ADMIN\\
+  \code{Priorite} : BASSE, MOYENNE, HAUTE\\
+  \code{StatutTicket} : NOUVELLE, EN\_COURS, EN\_ATTENTE, CLOTUREE\\
+  \code{StatutRapport} : BROUILLON, ENVOYE, LU\\
+  \code{ChoixArchivage} (paramètre) : CLOTURER, REPORTER
+  \end{tabular}
+};
+
+\end{tikzpicture}
+\endgroup

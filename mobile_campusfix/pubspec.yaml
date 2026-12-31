@@ -24,6 +24,7 @@ dependencies:
 
   # Réseau
   dio: 5.11.1
+  web: 1.1.2
 
   # Stockage sécurisé du jeton JWT
   flutter_secure_storage: 11.2.0

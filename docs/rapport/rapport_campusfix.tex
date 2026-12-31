@@ -1,0 +1,46 @@
+\documentclass[11pt,a4paper,oneside]{report}
+\input{preamble}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+% Page de garde
+% ---------------------------------------------------------------------
+\pagenumbering{gobble}
+\input{sections/00_page_garde}
+\clearpage
+
+% ---------------------------------------------------------------------
+% Pages liminaires
+% ---------------------------------------------------------------------
+\pagenumbering{roman}
+\input{sections/01_resume}
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+\input{sections/02_acronymes}
+\clearpage
+
+% ---------------------------------------------------------------------
+% Corps du rapport
+% ---------------------------------------------------------------------
+\pagenumbering{arabic}
+\input{sections/03_introduction}
+\input{sections/04_analyse}
+\input{sections/05_conception}
+\input{sections/06_backend}
+\input{sections/07_mobile}
+\input{sections/08_frontend_web}
+\input{sections/09_tests}
+\input{sections/10_deploiement}
+\input{sections/11_conclusion}
+\clearpage
+\input{sections/12_bibliographie}
+\clearpage
+\input{sections/13_annexes}
+
+\end{document}

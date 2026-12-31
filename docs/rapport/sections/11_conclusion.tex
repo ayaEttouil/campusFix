@@ -1,0 +1,58 @@
+\chapter{Conclusion générale et perspectives}
+\label{chap:conclusion}
+
+\section{Bilan du projet}
+
+Le projet CampusFix avait pour ambition de transformer un processus de signalement dispersé en une plateforme centralisée, traçable et sécurisée. Cette ambition a été concrétisée par une API REST Spring Boot robuste et une application Flutter couvrant les parcours essentiels des utilisateurs, des agents, des adjoints et des administrateurs. L'architecture bi-frontend associe à ce socle une console web Angular, dont le présent rapport détaille la conception, pour les usages d'administration et de gestion sur grand écran : dashboard consolidé, CRUD complet, rapports, archivage et export CSV, sur le même contrat REST.
+
+Sur le plan fonctionnel, la plateforme permet de créer des demandes avec une référence annuelle unique, de les attribuer à un agent actif, de suivre leur cycle de vie à travers un automate de statuts et d'historiser chaque transition. Les utilisateurs disposent d'une suggestion intelligente de catégorie et de priorité, d'un suivi de leurs demandes et d'un espace de commentaires. Les agents traitent les tickets qui leur sont assignés. Les adjoints accèdent aux statistiques globales et produisent des rapports soumis à une règle d'unicité par période. L'administrateur gère les catégories, les comptes, les rapports et l'archivage annuel, avec un export CSV et une conservation intégrale des données historiques.
+
+Sur le plan technique, les objectifs de sécurité et d'intégrité sont atteints : authentification JWT stateless, mots de passe BCrypt, contrôle d'accès par rôles et par méthode, vérifications de visibilité dans la couche service, validation systématique des entrées, format d'erreur uniforme et transactions protégées par verrou pessimiste pour les références et l'archivage. Le schéma de base de données est versionné par Flyway et le backend s'exécute en production sous un service systemd isolé.
+
+\section{Apports et compétences mobilisées}
+
+Ce projet a mobilisé un ensemble de compétences transversales :
+
+\begin{itemize}
+  \item \textbf{Analyse et modélisation} : recensement des acteurs et des besoins, rédaction des règles métier, construction des diagrammes de cas d'utilisation, de classes, d'états et de séquence.
+  \item \textbf{Développement backend} : maîtrise de Spring Boot, Spring Data JPA, des transactions, des Specifications, de la validation Jakarta, de Spring Security et de la génération OpenAPI.
+  \item \textbf{Bases de données} : conception relationnelle, contraintes d'unicité et d'intégrité référentielle, index, migrations Flyway et verrouillage pessimiste.
+  \item \textbf{Développement Flutter} : architecture feature-first, gestion d'état avec Riverpod, navigation déclarative avec go\_router, client HTTP Dio, stockage sécurisé et design system Material 3.
+  \item \textbf{Développement web Angular} : composants standalone, TypeScript strict, services réactifs RxJS, formulaires réactifs, Angular Material 3, routage protégé par guards et intercepteurs JWT.
+  \item \textbf{Qualité et sécurité} : tests d'intégration MockMvc sous H2, tests Flutter avec mocks, analyse statique, plan de tests Angular sur le même contrat d'API, gestion des secrets par variables d'environnement et principes de moindre privilège.
+  \item \textbf{Documentation et exploitation} : README, OpenAPI, unité systemd, modèle d'environnement et pipeline de construction mobile.
+\end{itemize}
+
+\section{Limites du travail}
+
+L'honnêteté méthodologique impose de reconnaître plusieurs limites :
+
+\begin{enumerate}
+  \item \textbf{Statut clôturé terminal} : l'implémentation ne propose pas de réouverture d'un ticket clôturé par l'administrateur, alors que le cycle de vie pourrait évoluer après une clôture erronée.
+  \item \textbf{Asymétrie API / mobile pour l'adjoint} : l'API autorise l'adjoint à assigner et à changer le statut d'un ticket, tandis que l'interface mobile réserve ces actions à l'administrateur ou à l'agent assigné. Une harmonisation des règles serait souhaitable.
+  \item \textbf{Fonctions web avancées} : l'export CSV et la consultation détaillée des années archivées restent disponibles via l'API et sont conçus pour la console web Angular ; l'application Flutter ne les expose pas et affiche les utilisateurs en lecture seule.
+  \item \textbf{Frontend Angular non encore implémenté} : le second frontend dispose d'une conception détaillée, d'une architecture et d'une maquette de référence, mais pas encore de code exécuté ni de campagne de tests automatisés dans ce livrable ; son plan de validation est défini au chapitre~\ref{chap:web}.
+  \item \textbf{Tableau de bord agent local} : le backend n'expose pas de statistiques dédiées au rôle agent ; le tableau de bord est calculé côté client à partir des tickets visibles.
+  \item \textbf{Session sans rafraîchissement} : le jeton JWT a une durée de vie fixe et il n'existe pas de jeton de rafraîchissement ; l'utilisateur doit se reconnecter après expiration.
+  \item \textbf{Infrastructure cible non industrialisée dans le dépôt} : l'unité systemd et la pipeline mobile sont fournies, mais l'orchestration complète des trois VM, la pipeline Angular, le déploiement automatisé et la supervision restent à finaliser.
+\end{enumerate}
+
+\section{Perspectives d'évolution}
+
+Plusieurs prolongements naturels peuvent enrichir CampusFix :
+
+\begin{itemize}
+  \item \textbf{Finalisation du frontend Angular} : implémenter les modules dashboard, tickets, utilisateurs, catégories, rapports et archivage sur le contrat REST existant, puis exécuter le plan de tests défini (Jasmine/Karma, Playwright) et brancher la publication Nginx sous \code{/admin}.
+  \item \textbf{Réouverture contrôlée} : autoriser l'administrateur à rouvrir un ticket clôturé vers \texttt{EN\_COURS}, avec historisation et motif obligatoire.
+  \item \textbf{Notifications} : informer les utilisateurs et les agents par notification push ou courriel lors d'une assignation, d'un changement de statut ou d'un commentaire.
+  \item \textbf{Statistiques et exports} : exposer des statistiques dédiées aux agents, ajouter des filtres temporels aux tableaux de bord et intégrer l'export CSV et la consultation des archives dans l'application Flutter.
+  \item \textbf{Authentification renforcée} : introduire des jetons de rafraîchissement, une rotation des clés, voire une fédération d'identité (OAuth2/OIDC) avec l'annuaire de l'établissement.
+  \item \textbf{Résilience et mode hors ligne} : mettre en cache les dernières demandes consultées et synchroniser les commentaires saisis hors connexion.
+  \item \textbf{Observabilité} : ajouter Actuator, des métriques Prometheus, une trace distribuée et des tableaux de bord de supervision.
+  \item \textbf{Accessibilité et internationalisation} : compléter les tests d'accessibilité, la traduction multilingue et l'adaptation aux tailles d'écran.
+  \item \textbf{Industrialisation complète} : finaliser l'infrastructure à trois VM, le déploiement manuel contrôlé depuis GitLab, les sauvegardes testées et la supervision de production.
+\end{itemize}
+
+\section{Conclusion}
+
+CampusFix démontre qu'une application de gestion de tickets, même à l'échelle d'un campus, constitue un exercice complet de génie logiciel : elle exige une analyse rigoureuse des rôles et des règles, une conception cohérente, une implémentation sécurisée et une validation automatisée. Le backend Spring Boot et l'application Flutter livrés couvrent le besoin fonctionnel principal, avec une attention particulière portée à la traçabilité, à l'intégrité des références et à la conservation des données lors de l'archivage annuel. La conception du second frontend Angular prolonge cette base vers une console d'administration complète, sans modifier le contrat d'API ni les règles de sécurité. Les perspectives identifiées ouvrent la voie à une version de production encore plus complète, plus observable et plus ouverte à l'écosystème de l'établissement.

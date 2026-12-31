@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusFix — Présentation DevOps</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="deck-viewport">
+    <div class="deck" id="deck" aria-live="polite">
+
+      <!-- ================= SLIDE 1 : OBJECTIF & FONCTIONNALITÉS ================= -->
+      <section class="slide slide-1" id="slide-1" data-slide="1" aria-label="Objectif et fonctionnalités">
+        <div class="slide-bg-glow"></div>
+        <header class="slide-header">
+          <div class="slide-heading">
+            <div class="eyebrow">01 · Vision produit</div>
+            <h1>CampusFix — Objectif &amp; fonctionnalités</h1>
+            <p class="subtitle">Une plateforme centralisée, deux frontends : Flutter pour les usagers et le terrain, Angular pour l’administration et le pilotage.</p>
+          </div>
+          <div class="slide-brand">
+            <img src="assets/img/logo.png" alt="Logo CampusFix">
+            <span>CampusFix<small>Projet DevOps</small></span>
+          </div>
+        </header>
+
+        <div class="slide-body s1-grid">
+          <aside class="objective-card">
+            <span class="pill pill-blue">Objectif</span>
+            <h2>Une seule plateforme pour signaler, suivre et résoudre les pannes du campus.</h2>
+            <p>Étudiants, enseignants et équipes techniques partagent le même outil : moins d’e-mails, plus de traçabilité et des délais maîtrisés.</p>
+            <div class="stat-row">
+              <div class="stat"><strong>4</strong><span>rôles métier</span></div>
+              <div class="stat"><strong>64</strong><span>tests backend</span></div>
+              <div class="stat"><strong>93</strong><span>tests Flutter</span></div>
+            </div>
+            <ul class="objective-list">
+              <li>Centraliser les demandes de tous les campus</li>
+              <li>Suivre chaque ticket par rôle et par statut</li>
+              <li>Piloter l’activité et archiver chaque année</li>
+              <li>Deux frontends, une API : Flutter + Angular</li>
+            </ul>
+            <div class="objective-flow">
+              <span>Signaler</span><i>→</i><span>Attribuer</span><i>→</i><span>Traiter</span><i>→</i><span>Archiver</span>
+            </div>
+          </aside>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon icon-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg>
+              </div>
+              <div><h3>Authentification &amp; rôles</h3><p>Connexion JWT et espaces dédiés : USER, AGENT, ADJOINT, ADMIN.</p></div>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon icon-gold">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7Z"/><path d="M12 8v8" stroke-dasharray="2 2"/></svg>
+              </div>
+              <div><h3>Demandes &amp; suivi</h3><p>Création, filtres, recherche, commentaires, historique et statuts.</p></div>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon icon-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3Z"/><path d="m18.5 14 .9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></svg>
+              </div>
+              <div><h3>Suggestion intelligente</h3><p>Catégorie et priorité proposées automatiquement depuis la description.</p></div>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon icon-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5"/><path d="M4 19h16"/><rect x="7" y="11" width="3" height="5" rx="1"/><rect x="12" y="7" width="3" height="9" rx="1"/><rect x="17" y="9" width="3" height="7" rx="1"/></svg>
+              </div>
+              <div><h3>Tableau de bord</h3><p>Indicateurs, répartition par statut, priorité et évolution mensuelle.</p></div>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon icon-orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/></svg>
+              </div>
+              <div><h3>Rapports &amp; archivage</h3><p>Rédaction, envoi, lecture des rapports et archivage de l’année académique.</p></div>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon icon-slate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21h-3v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-3h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88L4.24 8.1 6.36 6l.06.06A1.7 1.7 0 0 0 8.3 6.4a1.7 1.7 0 0 0 1-1.55V4.7h3v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.12 2.12-.06.06A1.7 1.7 0 0 0 17 10a1.7 1.7 0 0 0 1.55 1H19v3h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+              </div>
+              <div><h3>Console Angular</h3><p>CRUD utilisateurs, catégories et rôles ; dashboard, rapports et archivage sécurisés par JWT/Guards.</p></div>
+            </article>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>CampusFix · Gestion des demandes de dépannage</span>
+          <span>Flutter (Android/Web) + Angular (Web admin) · API Spring Boot · PostgreSQL 16</span>
+        </footer>
+      </section>
+
+      <!-- ================= SLIDE 2 : CAS D'UTILISATION ================= -->
+      <section class="slide slide-diagram" id="slide-2" data-slide="2" aria-label="Diagramme de cas d'utilisation">
+        <header class="slide-header compact">
+          <div class="slide-heading">
+            <div class="eyebrow">02 · Phase de conception</div>
+            <h1>Diagramme de cas d’utilisation</h1>
+            <p class="subtitle">Qui fait quoi dans CampusFix ? Un visiteur et quatre rôles métier, deux frontends complémentaires.</p>
+          </div>
+          <div class="slide-brand"><img src="assets/img/logo.png" alt=""><span>CampusFix<small>Conception</small></span></div>
+        </header>
+        <div class="slide-body diagram-body">
+          <figure class="diagram-frame">
+            <img src="assets/diagrams/diagramme-cas-utilisation.png" alt="Diagramme de cas d'utilisation UML de CampusFix">
+          </figure>
+          <div class="diagram-notes">
+            <span><b>Visiteur</b> s’authentifie</span>
+            <span><b>Utilisateur / Agent</b> suivent et traitent via Flutter</span>
+            <span><b>Adjoint / Admin</b> pilotent, rapportent et archivent</span>
+            <span><b>Console Angular</b> CRUD, dashboard, archivage</span>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>CampusFix · UML — cas d’utilisation</span><span>12 cas d’utilisation · 5 acteurs · 2 frontends</span></footer>
+      </section>
+
+      <!-- ================= SLIDE 3 : CLASSES ================= -->
+      <section class="slide slide-diagram" id="slide-3" data-slide="3" aria-label="Diagramme de classes">
+        <header class="slide-header compact">
+          <div class="slide-heading">
+            <div class="eyebrow">03 · Phase de conception</div>
+            <h1>Diagramme de classes</h1>
+            <p class="subtitle">Le modèle métier : utilisateurs, demandes, traitements, commentaires et rapports.</p>
+          </div>
+          <div class="slide-brand"><img src="assets/img/logo.png" alt=""><span>CampusFix<small>Conception</small></span></div>
+        </header>
+        <div class="slide-body diagram-body">
+          <figure class="diagram-frame">
+            <img src="assets/diagrams/diagramme-classes.png" alt="Diagramme de classes UML de CampusFix">
+          </figure>
+          <div class="diagram-notes">
+            <span><b>User</b> → Agent · Adjoint · Admin</span>
+            <span><b>Ticket</b> au cœur du domaine (statut, priorité, année)</span>
+            <span><b>StatusHistory</b> &amp; <b>Comment</b> assurent la traçabilité</span>
+            <span><b>Rapport</b> lié à son auteur</span>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>CampusFix · UML — classes du domaine</span><span>Modèle partagé Flutter + Angular · Héritage SINGLE_TABLE · PostgreSQL / JPA</span></footer>
+      </section>
+
+      <!-- ================= SLIDE 4 : SÉQUENCE ================= -->
+      <section class="slide slide-diagram" id="slide-4" data-slide="4" aria-label="Diagramme de séquence">
+        <header class="slide-header compact">
+          <div class="slide-heading">
+            <div class="eyebrow">04 · Phase de conception</div>
+            <h1>Diagramme de séquence — créer une demande</h1>
+            <p class="subtitle">De la suggestion automatique jusqu’à l’enregistrement en base PostgreSQL.</p>
+          </div>
+          <div class="slide-brand"><img src="assets/img/logo.png" alt=""><span>CampusFix<small>Conception</small></span></div>
+        </header>
+        <div class="slide-body diagram-body">
+          <figure class="diagram-frame">
+            <img src="assets/diagrams/diagramme-sequence.png" alt="Diagramme de séquence UML de création d'une demande CampusFix">
+          </figure>
+          <div class="diagram-notes">
+            <span><b>1.</b> Suggestion de catégorie &amp; priorité</span>
+            <span><b>2.</b> Validation de la demande + JWT</span>
+            <span><b>3.</b> Persistance transactionnelle et réponse 201</span>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>CampusFix · UML — séquence</span><span>Flutter / Angular → Nginx → API → PostgreSQL</span></footer>
+      </section>
+
+      <!-- ================= SLIDE 5 : TECHNOLOGIES ================= -->
+      <section class="slide slide-tech" id="slide-5" data-slide="5" aria-label="Technologies backend et frontends">
+        <header class="slide-header">
+          <div class="slide-heading">
+            <div class="eyebrow">05 · Stack technique</div>
+            <h1>Backend Spring Boot &amp; deux frontends</h1>
+            <p class="subtitle">Une seule API REST en Java 17 : Flutter pour les usagers et le terrain, Angular (TypeScript, RxJS) pour la console d’administration — Dashboard, CRUD, JWT/Guards.</p>
+          </div>
+          <div class="slide-brand"><img src="assets/img/logo.png" alt=""><span>CampusFix<small>Technologies</small></span></div>
+        </header>
+
+        <div class="slide-body tech-grid">
+          <article class="tech-card tech-backend">
+            <div class="tech-head">
+              <div class="tech-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4"/></svg>
+              </div>
+              <div><h2>Backend — API REST</h2><p>Java 17 · Spring Boot 3.5.9 · Maven</p></div>
+            </div>
+            <ul class="tech-list">
+              <li><b>Spring Web</b> — contrôleurs REST <code>/api/...</code>, validation, erreurs JSON</li>
+              <li><b>Spring Security + JWT</b> — stateless, BCrypt, rôles et <code>@PreAuthorize</code></li>
+              <li><b>Spring Data JPA / Hibernate</b> — entités, Specifications, transactions</li>
+              <li><b>PostgreSQL 16 + Flyway</b> — schéma relationnel versionné</li>
+              <li><b>Springdoc OpenAPI</b> — documentation Swagger UI intégrée</li>
+              <li><b>JUnit 5 + H2</b> — 64 tests d’intégration et de validation</li>
+              <li><b>Validation Jakarta</b> — DTO records, réponses d’erreur normalisées</li>
+            </ul>
+            <div class="tech-metrics">
+              <div><strong>64</strong><span>tests · 0 échec</span></div>
+              <div><strong>1</strong><span>API partagée</span></div>
+              <div><strong>4</strong><span>rôles gérés</span></div>
+            </div>
+            <div class="tech-callout">
+              <b>Source unique de vérité</b>
+              <span>Mêmes règles métier, de visibilité et de sécurité pour Flutter et Angular.</span>
+            </div>
+            <div class="tech-tags"><span>Java 17</span><span>Spring Boot 3.5</span><span>JWT</span><span>Flyway</span><span>Swagger</span></div>
+          </article>
+
+          <article class="tech-card tech-flutter">
+            <div class="tech-head">
+              <div class="tech-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10 5.5h4"/><circle cx="12" cy="18.2" r=".7" fill="currentColor" stroke="none"/><path d="M4 10.5v3M20 10.5v3"/></svg>
+              </div>
+              <div><h2>Frontend — Flutter</h2><p>Flutter 3.50.1 · Dart 3.14 · Material 3</p></div>
+            </div>
+            <ul class="tech-list">
+              <li><b>Un seul code</b> — APK Android + Flutter Web</li>
+              <li><b>Material 3</b> — design system CampusFix (bleu <code>#1B3A8A</code>, or <code>#C9A227</code>, Inter)</li>
+              <li><b>Riverpod</b> — gestion d’état réactive et testable</li>
+              <li><b>go_router</b> — navigation déclarative et gardes d’accès par rôle</li>
+              <li><b>Dio + JWT</b> — intercepteur Bearer, stockage sécurisé du jeton</li>
+              <li><b>fl_chart · intl</b> — tableau de bord, rapports, dates en français</li>
+              <li><b>93 tests</b> — <code>flutter analyze</code> sans erreur</li>
+            </ul>
+            <div class="tech-metrics gold">
+              <div><strong>93</strong><span>tests · 0 échec</span></div>
+              <div><strong>2</strong><span>cibles Web + APK</span></div>
+              <div><strong>4</strong><span>rôles gérés</span></div>
+            </div>
+            <div class="tech-callout gold">
+              <b>Usagers &amp; terrain</b>
+              <span>Déclarer, suivre, commenter et traiter les demandes depuis mobile ou navigateur.</span>
+            </div>
+            <div class="tech-tags gold"><span>Flutter 3.50</span><span>Material 3</span><span>Riverpod</span><span>Dio</span><span>Android + Web</span></div>
+          </article>
+
+          <article class="tech-card tech-angular">
+            <div class="tech-head">
+              <div class="tech-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3M7 13l3-3 2.2 2.2L16 8.5"/></svg>
+              </div>
+              <div><h2>Frontend — Angular</h2><p>Angular 19 · TypeScript 5.6 · RxJS 7.8</p></div>
+            </div>
+            <ul class="tech-list">
+              <li><b>Dashboard</b> — KPI, statistiques globales et par agent, graphiques</li>
+              <li><b>CRUD complet</b> — tickets, utilisateurs, catégories, rapports</li>
+              <li><b>HttpClient + RxJS</b> — filtres, pagination, <code>debounceTime</code>, <code>switchMap</code>, <code>forkJoin</code></li>
+              <li><b>JWT / Guards</b> — <code>authInterceptor</code>, <code>errorInterceptor</code>, <code>authGuard</code>, <code>roleGuard</code></li>
+              <li><b>Reactive Forms</b> — validation par champ alignée sur le backend</li>
+              <li><b>Angular Material 3</b> — tables, dialogues, thème CampusFix (bleu/or, Inter)</li>
+              <li><b>Session</b> — jeton en mémoire + <code>sessionStorage</code>, purge sur 401/déconnexion</li>
+            </ul>
+            <div class="tech-metrics teal">
+              <div><strong>CRUD</strong><span>complet</span></div>
+              <div><strong>JWT</strong><span>+ Guards</span></div>
+              <div><strong>1</strong><span>API partagée</span></div>
+            </div>
+            <div class="tech-callout teal">
+              <b>Administration &amp; pilotage</b>
+              <span>Console web grand écran : dashboard, CRUD, archivage et export CSV.</span>
+            </div>
+            <div class="tech-tags teal"><span>Angular 19</span><span>TypeScript</span><span>RxJS</span><span>JWT · Guards</span><span>Material 3</span></div>
+          </article>
+        </div>
+
+        <div class="arch-flow" aria-label="Deux frontends partagent la même API REST">
+          <div class="arch-sources">
+            <span class="arch-node flutter">Flutter · Android / Web</span>
+            <span class="arch-node angular">Angular · Web admin</span>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <span class="arch-node api">API REST <code>/api/...</code> · Spring Boot</span>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <span class="arch-node db">PostgreSQL 16</span>
+        </div>
+        <footer class="slide-footer"><span>CampusFix · Backend &amp; deux frontends</span><span>Java 17 · Spring Boot · Flutter · Angular · TypeScript/RxJS · PostgreSQL 16</span></footer>
+      </section>
+
+      <!-- ================= SLIDE 6 : LES 3 VM ================= -->
+      <section class="slide slide-vms" id="slide-6" data-slide="6" aria-label="Les trois machines virtuelles">
+        <header class="slide-header">
+          <div class="slide-heading">
+            <div class="eyebrow">06 · Infrastructure &amp; CI/CD</div>
+            <h1>Trois VM, trois rôles, une chaîne maîtrisée</h1>
+            <p class="subtitle">Windows 11 + VirtualBox 7.2 · Ubuntu Server 24.04.5 · réseau host-only <code>192.168.187.0/24</code></p>
+          </div>
+          <div class="slide-brand"><img src="assets/img/logo.png" alt=""><span>CampusFix<small>Infrastructure</small></span></div>
+        </header>
+
+        <div class="network-bar">
+          <span class="net-chip"><b>NIC 1 · NAT</b> Internet, mises à jour, Maven</span>
+          <span class="net-chip"><b>NIC 2 · Host-only</b> hôte <code>.1</code> · gitlab <code>.10</code> · build <code>.20</code> · prod <code>.30</code></span>
+          <span class="net-chip gold"><b>Téléphone</b> relais Windows <code>:8080 → prod:80</code></span>
+        </div>
+
+        <div class="slide-body vm-grid">
+          <article class="vm-card vm-gitlab">
+            <div class="vm-top">
+              <div class="vm-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M6 12h6a6 6 0 0 0 6-4"/></svg>
+              </div>
+              <div><span class="vm-badge">Forge · CI/CD</span><h2>gitlab-vm</h2><code class="ip">192.168.187.10</code></div>
+            </div>
+            <h3>GitLab CE — dépôt &amp; orchestration</h3>
+            <ul>
+              <li>Héberge le dépôt Git et le fichier <code>.gitlab-ci.yml</code></li>
+              <li>Crée les pipelines et distribue les jobs aux runners</li>
+              <li>Stocke les variables CI/CD protégées</li>
+            </ul>
+            <div class="vm-specs">
+              <div><span>OS</span><b>Ubuntu 24.04.5 LTS</b></div>
+              <div><span>Réseau</span><b>NAT + host-only .10</b></div>
+              <div><span>Accès</span><b>SSH clé ed25519</b></div>
+              <div><span>CI/CD</span><b>Variables protégées</b></div>
+            </div>
+            <div class="vm-note"><b>Dans la chaîne</b><span>Un push ou une merge request déclenche la pipeline et distribue les jobs au runner.</span></div>
+            <div class="vm-tags"><span>Dépôt Git</span><span>Pipelines CI/CD</span></div>
+            <div class="vm-foot">4 Go RAM · 2 vCPU · 25 Go max</div>
+          </article>
+
+          <div class="vm-arrow"><span>git push</span>→</div>
+
+          <article class="vm-card vm-build">
+            <div class="vm-top">
+              <div class="vm-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 6 9 3v4H4v10h5v4l5-3 6-4V10l-6-4Z"/><path d="M9 7v10M19 10l-5 2 5 2"/></svg>
+              </div>
+              <div><span class="vm-badge gold">Build · Runner</span><h2>build-vm</h2><code class="ip">192.168.187.20</code></div>
+            </div>
+            <h3>GitLab Runner — executor shell</h3>
+            <ul>
+              <li>Java 17 · Maven · Flutter · Node.js 22 · <code>gitlab-runner</code></li>
+              <li>Compile et teste : JAR, APK, Web, console Angular</li>
+              <li>Tags <code>build-vm,shell</code> · utilisateur non-root · UFW</li>
+            </ul>
+            <div class="vm-specs">
+              <div><span>OS</span><b>Ubuntu 24.04.5 LTS</b></div>
+              <div><span>Réseau</span><b>NAT + host-only .20</b></div>
+              <div><span>Outils</span><b>Java 17 · Maven · Flutter</b></div>
+              <div><span>Runner</span><b>GitLab Runner 19.7 · Node 22</b></div>
+            </div>
+            <div class="vm-note"><b>Dans la chaîne</b><span>Compile backend et frontends, exécute les tests et renvoie les artefacts à GitLab.</span></div>
+            <div class="vm-tags"><span>Compile &amp; teste</span><span>JAR · APK · Web · Angular</span></div>
+            <div class="vm-foot">4 Go RAM · 2 vCPU · 35 Go max</div>
+          </article>
+
+          <div class="vm-arrow"><span>SSH manuel</span>→</div>
+
+          <article class="vm-card vm-prod">
+            <div class="vm-top">
+              <div class="vm-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg>
+              </div>
+              <div><span class="vm-badge green">Production</span><h2>prod-vm</h2><code class="ip">192.168.187.30</code></div>
+            </div>
+            <h3>Nginx + Spring Boot + PostgreSQL</h3>
+            <ul>
+              <li>Nginx <code>:80</code> → Flutter Web <code>/</code>, Angular <code>/admin</code>, <code>/api</code>, <code>/health</code>, Swagger, APK</li>
+              <li>Spring Boot en <code>systemd</code> sur <code>127.0.0.1:8080</code></li>
+              <li>PostgreSQL 16 local · UFW : 22 restreint, 80 ouvert</li>
+            </ul>
+            <div class="vm-specs">
+              <div><span>OS</span><b>Ubuntu 24.04.5 LTS</b></div>
+              <div><span>Réseau</span><b>NAT + host-only .30</b></div>
+              <div><span>Runtime</span><b>Nginx 1.24 · Spring Boot</b></div>
+              <div><span>Données</span><b>PostgreSQL 16 local</b></div>
+            </div>
+            <div class="vm-note"><b>Dans la chaîne</b><span>Sert Flutter Web, l’API et l’APK ; cible : console Angular sous <code>/admin</code>.</span></div>
+            <div class="vm-tags"><span>Utilisateurs PC + mobile</span><span>Nginx :80</span></div>
+            <div class="vm-foot">2 Go RAM · 2 vCPU · 15 Go max</div>
+          </article>
+        </div>
+
+        <div class="pipeline-line">
+          <span>Développeur</span><i>→</i><span>GitLab</span><i>→</i><span>Runner build-vm</span><i>→</i><span>Artefacts JAR · APK · Web · Angular</span><i>→</i><span>Déploiement SSH</span><i>→</i><span>Utilisateurs</span>
+        </div>
+        <p class="slide-note">* Maquette : GitLab CE non installé (démo CI/CD sur GitLab.com) · Flutter Web compilé sur le PC · console Angular : conception cible · build-vm et gitlab-vm éteintes pour préserver la RAM.</p>
+        <footer class="slide-footer"><span>CampusFix · Infrastructure VirtualBox</span><span>GitLab · Runner shell · Nginx · systemd · PostgreSQL 16 · Flutter / Angular</span></footer>
+      </section>
+
+      <!-- ================= SLIDE 7 : VISUALISATION ================= -->
+      <section class="slide slide-visual" id="slide-7" data-slide="7" aria-label="Visualisation de l'application">
+        <header class="slide-header">
+          <div class="slide-heading">
+            <div class="eyebrow">07 · Démonstration</div>
+            <h1>CampusFix en conditions réelles</h1>
+            <p class="subtitle">Flutter Web sur PC &amp; téléphone, console Angular d’administration (maquette), API Spring Boot, PostgreSQL 16 et APK Android.</p>
+          </div>
+          <div class="slide-brand"><img src="assets/img/logo.png" alt=""><span>CampusFix<small>Visualisation</small></span></div>
+        </header>
+
+        <div class="slide-body visual-grid">
+          <div class="phones-row">
+            <figure class="phone">
+              <div class="phone-frame"><img src="assets/img/login.png" alt="Écran de connexion CampusFix"></div>
+              <figcaption>Connexion</figcaption>
+            </figure>
+            <figure class="phone">
+              <div class="phone-frame"><img src="assets/img/dashboard.png" alt="Tableau de bord administrateur CampusFix"></div>
+              <figcaption>Tableau de bord</figcaption>
+            </figure>
+            <figure class="phone">
+              <div class="phone-frame"><img src="assets/img/demandes.png" alt="Liste des demandes CampusFix"></div>
+              <figcaption>Demandes</figcaption>
+            </figure>
+            <figure class="phone">
+              <div class="phone-frame"><img src="assets/img/ticket-detail.png" alt="Détail d'une demande CampusFix"></div>
+              <figcaption>Détail &amp; suivi</figcaption>
+            </figure>
+            <figure class="phone">
+              <div class="phone-frame"><img src="assets/img/ticket-form.png" alt="Formulaire de création d'une demande CampusFix"></div>
+              <figcaption>Nouvelle demande</figcaption>
+            </figure>
+          </div>
+
+          <aside class="live-panel">
+            <div class="live-card angular-preview">
+              <div class="live-head">
+                <span class="preview-badge">Maquette</span>
+                <h3>Console Angular — administration</h3>
+              </div>
+              <div class="browser-thumb">
+                <img src="assets/img/angular-admin.png" alt="Maquette de la console d’administration Angular CampusFix">
+              </div>
+              <p class="tiny">Dashboard · CRUD · JWT/Guards · TypeScript / RxJS</p>
+            </div>
+            <div class="live-card">
+              <div class="live-head"><span class="status-dot"></span><h3>Application Flutter déployée</h3></div>
+              <div class="url-row"><span>PC</span><code>http://192.168.187.30/</code></div>
+              <div class="url-row"><span>Téléphone</span><code>http://&lt;IP_WIFI_PC&gt;:8080/</code></div>
+              <div class="url-row"><span>Santé</span><code>/health</code></div>
+              <div class="url-row"><span>API</span><code>/swagger-ui/</code></div>
+              <div class="url-row"><span>APK</span><code>/apk/campusfix.apk</code></div>
+            </div>
+            <div class="stack-pills">
+              <span>Flutter Web</span><span>Angular · maquette</span><span>Android APK</span><span>Spring Boot</span><span>PostgreSQL 16</span><span>Nginx</span>
+            </div>
+          </aside>
+        </div>
+        <footer class="slide-footer"><span>CampusFix · Démonstration</span><span>Flutter Web + console Angular (maquette) · même API REST · same-origin</span></footer>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Contrôles de navigation -->
+  <nav class="controls" aria-label="Navigation de la présentation">
+    <div class="dots" id="dots"></div>
+    <div class="control-pill">
+      <button id="prevBtn" type="button" aria-label="Slide précédente" title="Précédente (←)">‹</button>
+      <span id="counter">1 / 7</span>
+      <button id="nextBtn" type="button" aria-label="Slide suivante" title="Suivante (→)">›</button>
+      <button id="fullBtn" type="button" aria-label="Plein écran" title="Plein écran (F)">⛶</button>
+    </div>
+  </nav>
+  <div class="progress"><div id="progressBar"></div></div>
+  <div class="hint" id="hint">← → pour naviguer · F pour le plein écran</div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+\chapter{Tests, qualité et validation}
+\label{chap:tests}
+
+\section{Stratégie de tests}
+
+La validation du projet repose sur une pyramide de tests équilibrée :
+
+\begin{itemize}
+  \item \textbf{Tests d'intégration backend} : les contrôleurs REST sont appelés à travers MockMvc avec le contexte Spring complet, la sécurité JWT et une base H2 en mode PostgreSQL. Ils vérifient les statuts HTTP, les corps JSON, les règles de visibilité, les transitions, l'archivage et les erreurs.
+  \item \textbf{Tests unitaires backend} : le gestionnaire d'exceptions global est testé isolément, et les services sont sollicités à travers leurs cas nominaux et leurs cas d'erreur.
+  \item \textbf{Tests Flutter} : modèles et parsing JSON, énumérations, validateurs, formats de dates, contrôleurs Riverpod, écrans de connexion, listes, détail et formulaire de ticket, tableau de bord, rapports et modèles d'administration. Les dépendances réseau sont remplacées par des mocks \code{mocktail}.
+  \item \textbf{Analyse statique} : \code{flutter analyze} et les règles \code{flutter\_lints} complètent les tests pour détecter les erreurs de typage, les imports inutiles et les mauvaises pratiques.
+\end{itemize}
+
+Le profil \code{test} du backend utilise H2 en mémoire avec le mode compatibilité PostgreSQL, \code{ddl-auto=create-drop} et Flyway désactivé. La suite complète s'exécute donc sans PostgreSQL ni variable d'environnement de production.
+
+\section{Tests backend}
+
+Le backend compte \textbf{64 tests}, tous au vert lors de la dernière exécution (0 échec, 0 erreur, 0 test ignoré). Le tableau~\ref{tab:tests-backend} détaille leur répartition par classe.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des tests backend.}
+\label{tab:tests-backend}
+\small
+\begin{tabularx}{\textwidth}{@{}L{6.2cm} C{1.2cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Classe de test} & \thd{Nombre} & \thd{Domaines couverts} \\
+\midrule
+\smallcode{AuthIntegrationTest} & 8 & Connexion, JWT, comptes désactivés, rôles, 401. \\
+\smallcode{TicketIntegrationTest} & 16 & Création, référence, visibilité, transitions, assignation, commentaires, modification, suppression, filtres, suggestion, ticket archivé. \\
+\smallcode{GestionIntegrationTest} & 14 & Catégories, utilisateurs, rôles, statistiques globales et par agent, pagination. \\
+\smallcode{RapportArchivageIntegrationTest} & 11 & Cycle des rapports, unicité par période, prévisualisation, archivage \texttt{CLOTURER}/\texttt{REPORTER}, réservation ADMIN. \\
+\smallcode{GestionErreursIntegrationTest} & 10 & 400 de validation, 401, 403, 404, 409, 405, 415, format d'erreur. \\
+\smallcode{InitialisationDonneesIntegrationTest} & 1 & Création idempotente des données initiales. \\
+\smallcode{SchemaMigrationTest} & 1 & Cohérence du schéma et des migrations. \\
+\smallcode{DonneesDemonstrationIntegrationTest} & 1 & Jeu de démonstration enrichi. \\
+\smallcode{CampusFixApplicationTests} & 1 & Chargement du contexte applicatif. \\
+\smallcode{GlobalExceptionHandlerTest} & 1 & Gestionnaire d'exceptions isolé. \\
+\midrule
+\textbf{Total} & \textbf{64} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les tests vérifient notamment les contrats suivants : une requête sans jeton retourne 401 avec le format \code{ErreurResponse} ; un titre de moins de cinq caractères produit 400 avec un message explicite ; un utilisateur ne voit que ses tickets ; un agent non assigné ne peut pas changer le statut d'un ticket ; le changement de statut vers \texttt{EN\_COURS} échoue sans agent actif ; un ticket clôturé est en lecture seule ; l'archivage crée une nouvelle année active et une référence \texttt{CF-2027-0001} pour le premier ticket suivant ; un non-administrateur appelant l'archivage reçoit 403.
+
+\section{Tests mobile}
+
+L'application Flutter compte \textbf{93 tests} répartis dans 19 fichiers. Le tableau~\ref{tab:tests-mobile} regroupe les principaux domaines.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des tests Flutter.}
+\label{tab:tests-mobile}
+\small
+\begin{tabularx}{\textwidth}{@{}L{6.5cm} C{1.2cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Fichier / domaine} & \thd{Nombre} & \thd{Objets testés} \\
+\midrule
+\smallcode{widget\_test.dart} & 3 & Redirection sans session, accueil administrateur, connexion et ouverture des demandes. \\
+\smallcode{core/models/enums\_test.dart} & 7 & Mapping API des rôles, statuts et priorités. \\
+\smallcode{core/network/api\_exception\_test.dart} & 10 & Conversion des erreurs Dio et messages. \\
+\smallcode{core/theme, utils} & 16 & Thème, formatage des dates, validateurs de formulaires. \\
+\smallcode{features/auth} & 18 & Modèle utilisateur, contrôleur d'authentification, écran de connexion. \\
+\smallcode{features/tickets} & 28 & Modèles, suggestion, contrôleur, liste, détail et formulaire. \\
+\smallcode{features/dashboard} & 4 & Modèles de statistiques et écran de tableau de bord. \\
+\smallcode{features/rapports} & 2 & Modèles et statuts de rapports. \\
+\smallcode{features/admin} & 5 & Modèles d'administration (années, archivage, utilisateurs). \\
+\midrule
+\textbf{Total} & \textbf{93} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Scénarios fonctionnels validés}
+
+Le tableau~\ref{tab:scenarios} met en correspondance les scénarios structurants avec les comportements attendus et les preuves automatisées.
+
+\begin{table}[H]
+\centering
+\caption{Scénarios fonctionnels et validation automatisée.}
+\label{tab:scenarios}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{3.9cm} L{3.7cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Scénario} & \thd{Comportement attendu} & \thd{Preuve} \\
+\midrule
+Requête sans jeton & 401 JSON, aucun accès aux données & Tests d'authentification et d'erreurs ; garde \code{AnyRequest().authenticated()}. \\
+Création valide & 201, référence unique, historique initial, ticket visible dans la liste du créateur & \smallcode{creationGenereReferenceUniqueEtHistoriqueInitial}, tests de visibilité. \\
+Création invalide & 400, message explicite sur le titre (5 à 100 caractères) & \smallcode{titreTropCourtApresNettoyageRetourne400}, tests de validation. \\
+Rôle interdit & 403 pour un rôle non autorisé (ex. utilisateur sur l'archivage ou l'administration) & \smallcode{archivageReserveAdmin}, \smallcode{statistiquesReserveesAuxGestionnaires}, tests catégories/utilisateurs. \\
+Changement de statut & Transitions valides historisées ; transition interdite ou acteur non autorisé refusé (403/409) & \smallcode{cycleDeVieEtHistoriqueDesStatuts}, \smallcode{agentNonAssigneEtUtilisateurNePeuventPasChangerLeStatut}, \smallcode{transitionVersEnCoursExigeUnAgentAssigne}. \\
+Archivage annuel & ADMIN uniquement ; confirmation et choix obligatoires ; nouveaux compteurs ; nouvelle référence \texttt{CF-2027-0001} & \smallcode{archivageExigeConfirmationEtChoix}, \smallcode{archivageClotureTicketsEtCreeNouvelleAnnee}, \smallcode{archivageReporteTicketsNonClotures}, \smallcode{archivageReserveAdmin}. \\
+Lecture seule & Ticket clôturé ou archivé : modification, commentaire et changement de statut refusés & \smallcode{ticketClotureEstLectureSeule}, \smallcode{ticketArchiveEstLectureSeuleEtFiltrable}. \\
+Rapports & Un seul rapport envoyé par adjoint et période ; marquage LU réservé à l'ADMIN & Tests de \smallcode{RapportArchivageIntegrationTest}. \\
+Suggestion & Catégorie et priorité cohérentes avec les mots-clés configurés & \smallcode{suggestionRetourneCategorieEtPriorite}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Qualité, reproductibilité et intégration continue}
+
+Le backend se compile et se teste avec le wrapper Maven inclus : \code{./mvnw test} ou \code{mvnw.cmd test} sous Windows. Aucune installation locale de Maven n'est requise. Les migrations Flyway sont testées par \code{SchemaMigrationTest} et le chargement du contexte par \code{CampusFixApplicationTests}. Côté Flutter, \code{flutter analyze} et \code{flutter test} s'exécutent sans émulateur et le pipeline GitLab rejoue ces contrôles avant de produire l'APK ; côté Angular, le pipeline cible rejouera \code{npm ci}, le lint, les tests headless et le build de production (chapitre~\ref{chap:web}). La reproductibilité est renforcée par des versions fixées dans \code{pom.xml} et \code{pubspec.yaml/lock}, ainsi que par l'image Flutter épinglée du pipeline.
+
+\section{Console web Angular : plan de validation (cible)}
+
+Le second frontend Angular n'entre pas dans la campagne de tests exécutée pour ce livrable ; sa stratégie de validation est néanmoins définie au chapitre~\ref{chap:web}. Elle prévoit des tests unitaires de services et d'intercepteurs avec \code{HttpClientTestingModule} et \code{HttpTestingController} (URL, paramètres, en-tête \code{Authorization}, codes 400/401/403/409), des tests de guards et de composants avec \code{TestBed}, puis des parcours de bout en bout avec Playwright : connexion, création d'un ticket avec suggestion, assignation et changement de statut, création et désactivation d'un utilisateur, envoi d'un rapport, archivage et export CSV. Le pipeline cible exécutera \code{npm ci}, le lint, les tests headless et le build de production avant publication de l'artefact statique.
+
+\section{Limites connues}
+
+\begin{itemize}
+  \item \textbf{Réouverture des tickets clôturés} : le statut \texttt{CLOTUREE} est terminal dans l'implémentation actuelle ; une réouverture par l'administrateur n'est pas exposée, alors qu'elle pourrait être utile après un archivage ou une clôture erronée.
+  \item \textbf{Droits de l'adjoint} : l'API autorise l'adjoint à assigner et à changer le statut d'un ticket, tandis que l'interface mobile réserve l'assignation à l'administrateur et le changement de statut à l'agent assigné ou à l'administrateur. Cette asymétrie est documentée dans la matrice des droits.
+  \item \textbf{Fonctions web avancées} : l'export CSV et la consultation détaillée des années archivées ne sont pas exposés dans l'application Flutter ; ils restent disponibles via l'API et sont conçus pour la console web Angular (chapitre~\ref{chap:web}).
+  \item \textbf{Frontend Angular non encore implémenté} : le second frontend fait l'objet d'une conception détaillée et d'une maquette de référence, mais ne dispose pas encore de code exécuté ni de tests automatisés dans ce livrable.
+  \item \textbf{Statistiques agent} : le backend n'expose pas d'endpoint de statistiques pour le rôle \texttt{AGENT} ; l'application calcule un tableau de bord local à partir des tickets visibles.
+  \item \textbf{Session} : il n'y a pas de jeton de rafraîchissement ; à l'expiration du JWT, l'utilisateur doit se reconnecter.
+\end{itemize}
+
+\section{Conclusion}
+
+La campagne de tests confirme la solidité des règles métier et des contrats d'API. Les scénarios critiques --- sécurité, intégrité des références, cycle de vie, rapports et archivage --- sont couverts par des tests automatisés reproductibles. Le plan de validation du second frontend Angular est défini sur le même contrat d'API ; sa mise en \oe{}uvre accompagne l'implémentation de la console web décrite au chapitre~\ref{chap:web}. Les limites identifiées sont principalement fonctionnelles et ouvrent la voie aux perspectives présentées en conclusion générale.

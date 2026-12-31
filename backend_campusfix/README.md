@@ -120,6 +120,24 @@ Avec `app.initial-data.seed-sample-data=true` (activé par `run-demo.bat` et
 Le seed est idempotent : si des tickets existent déjà, il ne les duplique pas.
 Pour repartir d'une base H2 propre, il suffit de redémarrer `run-demo.bat`.
 
+### Nouveau jeu de données (après archivage)
+
+Pour une démonstration sur une nouvelle année académique active, alors que les
+tickets des années précédentes sont archivés, activer :
+
+```bash
+APP_INITIAL_DATA_ENABLED=true
+APP_INITIAL_DATA_SEED_NEW_DATASET=true
+APP_INITIAL_DATA_MOT_DE_PASSE_DEMO=CampusFix2026!
+```
+
+Le composant `NouveauJeuDonneesInitializer` ajoute **30 demandes** dans
+l'année active uniquement : **20 clôturées**, 5 en cours, 3 en attente et
+2 nouvelles, avec historiques, commentaires et dates cohérentes. Il ne touche
+jamais aux tickets archivés. Le seed est idempotent : si l'année active contient
+déjà des tickets, il ne fait rien. Laisser `app.initial-data.seed-sample-data`
+à `false` pour ne pas créer les 40 tickets du jeu de démonstration classique.
+
 ## Base de données
 
 Créer l'utilisateur et la base PostgreSQL :

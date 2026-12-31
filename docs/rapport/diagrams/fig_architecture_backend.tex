@@ -1,0 +1,82 @@
+% Architecture logique du backend Spring Boot
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  layer/.style={
+    draw=cfblue!65!black, fill=#1, rounded corners=3pt,
+    minimum width=9.9cm, minimum height=1.18cm, text width=9.45cm,
+    align=left, inner sep=6pt, line width=0.6pt
+  },
+  sidebox/.style={
+    draw=cfgris!45, fill=white, rounded corners=2.5pt,
+    text width=4.15cm, align=left, inner sep=5pt, line width=0.45pt,
+    font=\sffamily\scriptsize
+  },
+  flow/.style={-{Latex[length=2.2mm,width=1.6mm]}, draw=cfblue!80!black, line width=0.9pt},
+  dashlink/.style={-{Latex[length=1.8mm,width=1.4mm]}, draw=cfgris!75, dashed, line width=0.6pt}
+]
+
+% Bandeau client
+\node[layer=cfgold!13, draw=cfgold!85!black, minimum height=1.05cm] (client) at (-2.9,7.35) {
+  \textbf{Clients HTTP}\hfill\textcolor{cfgris}{Flutter Android / Web, console web Angular, clients REST, Swagger UI}\\[1pt]
+  Requêtes JSON sur HTTPS \textbullet{} en-tête \code{Authorization: Bearer <JWT>} \textbullet{} origine CORS contrôlée
+};
+
+% Chaîne applicative
+\node[layer=cfred!5] (security) at (-2.9,5.7) {
+  \textbf{\code{security/} --- chaîne de filtres Spring Security}\\[1pt]
+  \code{JwtAuthenticationFilter} \textbullet{} session \code{STATELESS} \textbullet{} CORS \textbullet{} \code{AuthenticationEntryPoint} (401) \textbullet{} \code{AccessDeniedHandler} (403)
+};
+\node[layer=cfblue!8] (controller) at (-2.9,3.9) {
+  \textbf{\code{controller/} --- exposition REST}\\[1pt]
+  \code{@RestController} \textbullet{} \code{@Valid} (Jakarta Bean Validation) \textbullet{} \code{@PreAuthorize} \textbullet{} annotations OpenAPI \code{@Tag} / \code{@Operation}
+};
+\node[layer=cfgreen!7] (service) at (-2.9,1.95) {
+  \textbf{\code{service/} --- règles métier et transactions}\\[1pt]
+  \code{@Transactional} \textbullet{} visibilité par rôle \textbullet{} cycle de vie \textbullet{} références \code{CF-AAAA-0001} \textbullet{} archivage \textbullet{} suggestion \textbullet{} statistiques \textbullet{} rapports
+};
+\node[layer=cfpurple!7] (repository) at (-2.9,-0.05) {
+  \textbf{\code{repository/} --- accès aux données Spring Data JPA}\\[1pt]
+  \code{JpaRepository} \textbullet{} \code{JpaSpecificationExecutor} \textbullet{} requêtes JPQL \textbullet{} verrou pessimiste \code{@Lock(PESSIMISTIC\_WRITE)}
+};
+\node[layer=cfgold!12, draw=cfgold!85!black] (database) at (-2.9,-2.1) {
+  \textbf{Couche de persistance}\\[1pt]
+  PostgreSQL 14+ (production et développement) \textbullet{} H2 en mode PostgreSQL (tests) \textbullet{} schéma versionné par Flyway (\code{V1\_\_schema\_initial.sql})
+};
+
+% Liens verticaux
+\draw[flow] (client.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {HTTPS / JSON} (security.north);
+\draw[flow] (security.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {requête authentifiée} (controller.north);
+\draw[flow] (controller.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {DTO validés} (service.north);
+\draw[flow] (service.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {appels de repositories} (repository.north);
+\draw[flow] (repository.south) -- node[right=2pt,fill=white,inner sep=1pt,font=\sffamily\tiny,text=cfgris] {SQL via HikariCP} (database.north);
+
+% Éléments transverses
+\node[
+  draw=cfgris!55, dashed, rounded corners=4pt, fill=cfbg,
+  minimum width=5.05cm, minimum height=9.15cm, anchor=center
+] (transverses) at (5.65,1.85) {};
+\node[font=\sffamily\bfseries\scriptsize, text=cfblue, anchor=north] at (5.65,6.25) {Éléments transverses};
+
+\node[sidebox, anchor=north] (dto) at (5.65,5.85) {
+  \textbf{\code{dto/} et \code{TicketMapper}}\\[1pt]
+  Requêtes et réponses typées (records), pagination \code{PageResponse}, jamais d'entité JPA ni de mot de passe exposé.
+};
+\node[sidebox, anchor=north] (secside) at (5.65,4.05) {
+  \textbf{\code{security/}}\\[1pt]
+  \code{JwtService} (HS256, jjwt 0.12.6), \code{CampusFixUserDetails}, \code{CurrentUserService}, chargement des utilisateurs, BCrypt.
+};
+\node[sidebox, anchor=north] (exceptions) at (5.65,1.75) {
+  \textbf{\code{exception/}}\\[1pt]
+  \code{GlobalExceptionHandler} et \code{ErreurResponse} : format JSON unique pour 400, 401, 403, 404, 409, 500.
+};
+\node[sidebox, anchor=north] (config) at (5.65,-0.4) {
+  \textbf{\code{config/}}\\[1pt]
+  \code{OpenApiConfig}, \code{SuggestionProperties}, \code{InitialDataInitializer}, \code{SampleDataInitializer} (profil \code{dev}).
+};
+\node[font=\sffamily\tiny, text=cfgris, align=left, text width=4.15cm, anchor=north] at (5.65,-2.35) {
+  \code{model/} contient les entités JPA et les énumérations ; \code{application*.yml} porte la configuration par profil.
+};
+
+\draw[dashlink] (transverses.west) -- node[above,sloped,font=\sffamily\tiny,text=cfgris] {utilisés par les couches} (service.east);
+
+\end{tikzpicture}

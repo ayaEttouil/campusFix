@@ -1,21 +1,25 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Stockage sécurisé du jeton JWT.
+import 'token_storage_native.dart'
+    if (dart.library.js_interop) 'token_storage_web.dart' as backend;
+
+/// Stockage du jeton JWT.
 ///
-/// Aucun jeton ne doit être écrit dans SharedPreferences ni dans les logs.
+/// - Android/iOS/desktop : stockage sécurisé natif (`flutter_secure_storage`).
+/// - Web : `localStorage` (le plugin `flutter_secure_storage` exige un contexte
+///   sécurisé HTTPS, incompatible avec un accès HTTP sur le réseau local).
+///
+/// Aucun jeton ne doit être écrit dans les logs.
 class TokenStorage {
   TokenStorage({FlutterSecureStorage? storage})
-      : _storage = storage ?? FlutterSecureStorage();
+      : _backend = backend.creerBackend(storage: storage);
 
-  static const String _cleJeton = 'campusfix.jwt';
+  final backend.TokenBackend _backend;
 
-  final FlutterSecureStorage _storage;
+  Future<String?> lireJeton() => _backend.lireJeton();
 
-  Future<String?> lireJeton() => _storage.read(key: _cleJeton);
+  Future<void> enregistrerJeton(String jeton) =>
+      _backend.enregistrerJeton(jeton);
 
-  Future<void> enregistrerJeton(String jeton) {
-    return _storage.write(key: _cleJeton, value: jeton);
-  }
-
-  Future<void> supprimerJeton() => _storage.delete(key: _cleJeton);
+  Future<void> supprimerJeton() => _backend.supprimerJeton();
 }

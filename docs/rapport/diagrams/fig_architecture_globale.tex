@@ -1,0 +1,60 @@
+% Architecture bi-frontend : Flutter + Angular autour de la même API REST
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+  client/.style={
+    draw=#1!85!black, fill=#1!8!white, rounded corners=4pt,
+    text width=6.55cm, minimum height=2.15cm, align=left, inner sep=7pt,
+    line width=0.65pt
+  },
+  band/.style={
+    draw=cfblue!65!black, fill=cfblue!5, rounded corners=3.5pt,
+    text width=14.15cm, minimum height=1.22cm, align=center, inner sep=6pt,
+    line width=0.6pt
+  },
+  db/.style={
+    draw=cfgold!85!black, fill=cfgold!11, rounded corners=3.5pt,
+    text width=9.3cm, minimum height=0.95cm, align=center, inner sep=5pt,
+    line width=0.6pt
+  },
+  flow/.style={-{Latex[length=2.2mm,width=1.6mm]}, draw=cfblue!80!black, line width=0.9pt},
+  arrlabel/.style={font=\sffamily\tiny, text=cfgris, fill=#1, inner sep=1.5pt}
+]
+
+% Frontends
+\node[client=cfgold] (flutter) at (-4.15,5.75) {
+  \textbf{Frontend 1 --- Flutter}\hfill\textcolor{cfgris}{Android + Web}\\[1pt]
+  Déclarations, suivi et commentaires des demandes\\
+  \code{Riverpod} \textbullet{} \code{go\_router} \textbullet{} \code{Dio} + JWT \textbullet{} Material 3\\[1pt]
+  \textcolor{cfgris}{Public : USER, AGENT, ADJOINT, ADMIN}
+};
+\node[client=cfteal] (angular) at (4.15,5.75) {
+  \textbf{Frontend 2 --- Angular}\hfill\textcolor{cfgris}{Web administration}\\[1pt]
+  Dashboard, CRUD, rapports et archivage\\
+  \code{TypeScript} \textbullet{} \code{RxJS} \textbullet{} \code{HttpClient} + Guards JWT\\[1pt]
+  \textcolor{cfgris}{Public : ADJOINT, ADMIN, AGENT (traitement)}
+};
+
+% Point d'entrée et API partagée
+\node[band] (nginx) at (0,3.55) {
+  \textbf{Nginx --- point d'entrée unique, terminaison TLS et Same-Origin}\\[1pt]
+  Flutter Web sur \code{/} \textbullet{} console Angular sur \code{/admin} \textbullet{} API proxifiée sur \code{/api/...} \textbullet{} Swagger UI et \code{/apk/}
+};
+
+\node[band] (api) at (0,1.65) {
+  \textbf{API REST Spring Boot 3.5.9 --- source unique de vérité}\hfill\textcolor{cfgris}{Java 17 \textbullet{} JSON \textbullet{} JWT Bearer}\\[1pt]
+  \code{Spring Security + JWT} \textbullet{} contrôleurs REST \textbullet{} services métier et transactions \textbullet{} Spring Data JPA\\[1pt]
+  Mêmes règles de visibilité, de cycle de vie, de rapports et d'archivage pour les deux frontends
+};
+
+\node[db] (db) at (0,-0.2) {
+  \textbf{PostgreSQL 16} \textbullet{} schéma versionné par Flyway (\code{V1\_\_schema\_initial.sql}) \textbullet{} H2 en tests
+};
+
+% Flux
+\draw[flow] (flutter.south) -- node[arrlabel=white, pos=0.5, left=1pt] {HTTPS \textbullet{} JSON \textbullet{} JWT} ($(nginx.north)+(-3.2,0)$);
+\draw[flow] (angular.south) -- node[arrlabel=white, pos=0.5, right=1pt] {HTTPS \textbullet{} JSON \textbullet{} JWT} ($(nginx.north)+(3.2,0)$);
+\draw[flow] (nginx.south) -- node[arrlabel=white, right=2pt] {proxy \code{/api/...} $\rightarrow$ \code{127.0.0.1:8080}} (api.north);
+\draw[flow] (api.south) -- node[arrlabel=white, right=2pt] {SQL via HikariCP} (db.north);
+
+\end{tikzpicture}

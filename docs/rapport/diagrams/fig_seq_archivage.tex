@@ -1,0 +1,57 @@
+% Séquence 5 : archivage annuel transactionnel
+\begingroup
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[font=\sffamily\scriptsize, >={Latex[length=2.0mm,width=1.45mm]}]
+  % Participants
+  \node[seqparticipant, text width=2.45cm] (p1) at (-6.6,0.55) {Administrateur};
+  \node[seqparticipant, text width=2.45cm] (p2) at (-3.3,0.55) {Frontend\\{\tiny Flutter / Angular}};
+  \node[seqparticipant, text width=2.45cm] (p3) at (0,0.55) {AnneeAcademique\\Controller};
+  \node[seqparticipant, text width=2.45cm] (p4) at (3.3,0.55) {AnneeAcademique\\Service};
+  \node[seqparticipant, text width=2.45cm] (p5) at (6.6,0.55) {PostgreSQL};
+
+  \foreach \x in {-6.6,-3.3,0,3.3,6.6}
+    \draw[seqlifeline] (\x,0) -- (\x,-21.05);
+
+  % Messages d'entrée
+  \draw[seqmsg] (-6.6,-1.1) -- node[seqlabel, above=2pt, text width=2.9cm] {confirme et choisit\\CLOTURER ou REPORTER} (-3.3,-1.1);
+  \draw[seqmsg] (-3.3,-2.15) -- node[seqlabel, above=2pt, text width=3.2cm] {POST /api/annees/archiver\\?confirmation=true\&choix=\ldots} (0,-2.15);
+  \draw[seqmsg] (0,-3.25) -- node[seqlabel, above=2pt, text width=3.1cm] {archiver(confirmation,\\choix, libellé?, dates?)} (3.3,-3.25);
+
+  % Validation des paramètres
+  \draw[seqmsg] (3.3,-4.05) -- ++(0.42,0) -- ++(0,-0.55) -- (3.3,-4.6);
+  \node[seqself, anchor=west, text width=2.4cm] at (3.82,-4.32) {valider confirmation=true\\et le choix (400)};
+
+  % Transaction
+  \draw[seqmsg] (3.3,-5.85) -- node[seqlabel, above=2pt, text width=3.0cm] {findActiveForUpdate()\\{[verrou pessimiste]}} (6.6,-5.85);
+  \draw[seqreturn] (6.6,-6.85) -- node[seqlabel, above=2pt, text width=3.0cm] {année active} (3.3,-6.85);
+  \draw[seqmsg] (3.3,-7.8) -- node[seqlabel, above=2pt, text width=3.1cm] {créer la nouvelle année active\\(compteur = 0, dates +1 an)} (6.6,-7.8);
+  \draw[seqreturn] (6.6,-8.85) -- node[seqlabel, above=2pt, text width=3.0cm] {nouvelle année active} (3.3,-8.85);
+
+  % Fragment alt
+  \draw[seqframe] (-7.85,-9.45) rectangle (7.85,-14.35);
+  \node[seqguard, anchor=north west] at (-7.85,-9.45) {alt};
+  \node[font=\sffamily\tiny, anchor=north west] at (-7.25,-9.52) {[choix = CLOTURER]};
+
+  \draw[seqmsg] (3.3,-10.45) -- node[seqlabel, above=2pt, text width=3.3cm] {tickets non clôturés :\\CLOTURÉE + StatusHistory} (6.6,-10.45);
+  \draw[seqreturn] (6.6,-11.4) -- node[seqlabel, above=2pt, text width=3.0cm] {compteurs de clôture} (3.3,-11.4);
+
+  \draw[dashed, cfgris!60] (-7.85,-11.85) -- (7.85,-11.85);
+  \node[font=\sffamily\tiny, anchor=north west] at (-7.25,-11.93) {[choix = REPORTER]};
+
+  \draw[seqmsg] (3.3,-12.8) -- node[seqlabel, above=2pt, text width=3.05cm] {déplacer les tickets\\+ nouvelles références} (6.6,-12.8);
+  \draw[seqreturn] (6.6,-13.85) -- node[seqlabel, above=2pt, text width=3.0cm] {compteurs de report} (3.3,-13.85);
+
+  % Clôture de la transaction
+  \draw[seqmsg] (3.3,-15.25) -- node[seqlabel, above=2pt, text width=3.2cm] {ancienne : active=false,\\archivee=true ; archive=true} (6.6,-15.25);
+  \draw[seqreturn] (6.6,-16.3) -- node[seqlabel, above=2pt, text width=3.0cm] {année et tickets archivés} (3.3,-16.3);
+  \draw[seqreturn] (3.3,-17.3) -- node[seqlabel, above=2pt, text width=3.0cm] {ArchivageResponse\\(année, choix, compteurs)} (0,-17.3);
+  \draw[seqreturn] (0,-18.3) -- node[seqlabel, above=2pt, text width=2.9cm] {200 OK} (-3.3,-18.3);
+  \draw[seqreturn] (-3.3,-19.15) -- node[seqlabel, above=2pt, text width=2.9cm] {résultat + nouvelle année} (-6.6,-19.15);
+
+  % Note
+  \node[seqnote, anchor=north west, text width=15.2cm] at (-7.8,-19.95) {
+    \textbf{Transaction unique.} Tout s'exécute dans une transaction \code{@Transactional} : en cas d'échec, aucun changement n'est conservé. Le verrou pessimiste sur l'année active sérialise l'archivage. Aucune donnée n'est supprimée : les tickets de l'ancienne année restent consultables en lecture seule et exportables en CSV. La prévisualisation (\code{GET /api/annees/archivage/previsualisation}) n'écrit rien.
+  };
+\end{tikzpicture}
+\endgroup

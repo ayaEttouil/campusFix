@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="680" viewBox="0 0 1400 680">
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+      .cls-title { font-size: 14.5px; font-weight: 700; fill: #ffffff; }
+      .attr { font-size: 11.6px; fill: #1f2c45; }
+      .method { font-size: 11.6px; fill: #1b3a8a; font-weight: 600; }
+      .rel { fill: none; stroke: #64748b; stroke-width: 1.7; }
+      .inherit { fill: none; stroke: #1b3a8a; stroke-width: 1.8; }
+      .card { font-size: 12px; font-weight: 700; fill: #1b3a8a; }
+      .rel-label { font-size: 11px; fill: #64748b; font-style: italic; }
+      .legend-title { font-size: 12.5px; font-weight: 700; fill: #1b3a8a; }
+      .legend-text { font-size: 10.8px; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="680" fill="#ffffff"/>
+
+  <!-- Liens d'association (tracés avant les boîtes) -->
+  <path class="inherit" d="M362.5 200 V178 H1037.5 V200"/>
+  <path class="inherit" d="M700 200 V170"/>
+  <path class="inherit" d="M700 170 L690 186 H710 Z" fill="#ffffff"/>
+  <line class="inherit" x1="700" y1="186" x2="700" y2="178"/>
+
+  <path class="rel" d="M545 85 H485 V410 H505"/>
+  <path class="rel" d="M362.5 260 V292 H575 V315"/>
+  <line class="rel" x1="280" y1="355" x2="505" y2="370"/>
+  <line class="rel" x1="280" y1="540" x2="505" y2="470"/>
+  <line class="rel" x1="875" y1="360" x2="1005" y2="345"/>
+  <line class="rel" x1="875" y1="445" x2="1005" y2="480"/>
+  <path class="rel" d="M855 78 H925 V570 H875"/>
+
+  <!-- Multiplicités et libellés de relations -->
+  <text class="card" x="525" y="78">1</text>
+  <text class="card" x="490" y="405">*</text>
+  <text class="rel-label" x="470" y="250" transform="rotate(-90 470 250)">créateur</text>
+
+  <text class="card" x="350" y="278">0..1</text>
+  <text class="card" x="548" y="308">*</text>
+  <text class="rel-label" x="410" y="286">assigné à</text>
+
+  <text class="card" x="286" y="346">1</text>
+  <text class="card" x="482" y="361">*</text>
+  <text class="rel-label" x="352" y="346">catégorie</text>
+
+  <text class="card" x="286" y="532">1</text>
+  <text class="card" x="482" y="466">*</text>
+  <text class="rel-label" x="352" y="494">année</text>
+
+  <text class="card" x="882" y="352">1</text>
+  <text class="card" x="982" y="339">*</text>
+  <text class="rel-label" x="906" y="337">historique</text>
+
+  <text class="card" x="882" y="438">1</text>
+  <text class="card" x="982" y="492">*</text>
+  <text class="rel-label" x="905" y="458">commentaires</text>
+
+  <text class="card" x="858" y="68">1</text>
+  <text class="card" x="888" y="562">*</text>
+  <text class="rel-label" x="932" y="552">auteur</text>
+
+  <!-- Classe User -->
+  <g>
+    <rect x="545" y="20" width="310" height="136" rx="8" fill="#ffffff" stroke="#1b3a8a" stroke-width="1.5"/>
+    <path d="M553 20 H847 Q855 20 855 28 V47 H545 V28 Q545 20 553 20 Z" fill="#1b3a8a"/>
+    <text class="cls-title" x="557" y="38">User</text>
+    <text class="attr" x="557" y="64">- id : Long</text>
+    <text class="attr" x="557" y="79">- nom : String</text>
+    <text class="attr" x="557" y="94">- email : String</text>
+    <text class="attr" x="557" y="109">- motDePasse : String</text>
+    <text class="attr" x="557" y="124">- actif : boolean</text>
+    <text class="method" x="557" y="145">+ getRole() : Role</text>
+  </g>
+
+  <!-- Sous-classes -->
+  <g>
+    <rect x="255" y="200" width="215" height="60" rx="8" fill="#ffffff" stroke="#1b3a8a" stroke-width="1.5"/>
+    <path d="M263 200 H462 Q470 200 470 208 V227 H255 V208 Q255 200 263 200 Z" fill="#3558a8"/>
+    <text class="cls-title" x="267" y="218">Agent</text>
+    <text class="method" x="267" y="246">+ getRole() : Role</text>
+
+    <rect x="592.5" y="200" width="215" height="60" rx="8" fill="#ffffff" stroke="#1b3a8a" stroke-width="1.5"/>
+    <path d="M600.5 200 H799.5 Q807.5 200 807.5 208 V227 H592.5 V208 Q592.5 200 600.5 200 Z" fill="#3558a8"/>
+    <text class="cls-title" x="606.5" y="218">Adjoint</text>
+    <text class="method" x="606.5" y="246">+ getRole() : Role</text>
+
+    <rect x="930" y="200" width="215" height="60" rx="8" fill="#ffffff" stroke="#1b3a8a" stroke-width="1.5"/>
+    <path d="M938 200 H1137 Q1145 200 1145 208 V227 H930 V208 Q930 200 938 200 Z" fill="#3558a8"/>
+    <text class="cls-title" x="944" y="218">Admin</text>
+    <text class="method" x="944" y="246">+ getRole() : Role</text>
+  </g>
+  <text class="rel-label" x="718" y="192">héritage — colonne role (SINGLE_TABLE)</text>
+
+  <!-- Ticket -->
+  <g>
+    <rect x="505" y="315" width="370" height="184" rx="8" fill="#ffffff" stroke="#1b3a8a" stroke-width="1.5"/>
+    <path d="M513 315 H867 Q875 315 875 323 V342 H505 V323 Q505 315 513 315 Z" fill="#1b3a8a"/>
+    <text class="cls-title" x="517" y="333">Ticket</text>
+    <text class="attr" x="517" y="360">- id : Long</text>
+    <text class="attr" x="517" y="375">- reference : String</text>
+    <text class="attr" x="517" y="390">- titre : String</text>
+    <text class="attr" x="517" y="405">- description : String</text>
+    <text class="attr" x="517" y="420">- priorite : Priorite</text>
+    <text class="attr" x="517" y="435">- statut : StatutTicket</text>
+    <text class="attr" x="517" y="450">- archive : boolean</text>
+    <text class="attr" x="517" y="465">- agentAssigne : Agent {0..1}</text>
+    <text class="method" x="517" y="486">+ changerStatut(...) : void</text>
+  </g>
+
+  <!-- Category -->
+  <g>
+    <rect x="55" y="310" width="225" height="86" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+    <path d="M63 310 H272 Q280 310 280 318 V337 H55 V318 Q55 310 63 310 Z" fill="#0f766e"/>
+    <text class="cls-title" x="67" y="328">Category</text>
+    <text class="attr" x="67" y="354">- id : Long</text>
+    <text class="attr" x="67" y="369">- nom : String</text>
+  </g>
+
+  <!-- AnneeAcademique -->
+  <g>
+    <rect x="55" y="468" width="225" height="166" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+    <path d="M63 468 H272 Q280 468 280 476 V495 H55 V476 Q55 468 63 468 Z" fill="#b45309"/>
+    <text class="cls-title" x="67" y="486">AnneeAcademique</text>
+    <text class="attr" x="67" y="512">- id : Long</text>
+    <text class="attr" x="67" y="527">- libelle : String</text>
+    <text class="attr" x="67" y="542">- dateDebut : LocalDate</text>
+    <text class="attr" x="67" y="557">- dateFin : LocalDate</text>
+    <text class="attr" x="67" y="572">- active : boolean</text>
+    <text class="attr" x="67" y="587">- archivee : boolean</text>
+    <text class="attr" x="67" y="602">- compteurReference : int</text>
+  </g>
+
+  <!-- StatusHistory -->
+  <g>
+    <rect x="1005" y="300" width="335" height="122" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+    <path d="M1013 300 H1332 Q1340 300 1340 308 V327 H1005 V308 Q1005 300 1013 300 Z" fill="#7c3aed"/>
+    <text class="cls-title" x="1017" y="318">StatusHistory</text>
+    <text class="attr" x="1017" y="345">- id : Long</text>
+    <text class="attr" x="1017" y="360">- ancienStatut : StatutTicket</text>
+    <text class="attr" x="1017" y="375">- nouveauStatut : StatutTicket</text>
+    <text class="attr" x="1017" y="390">- dateChangement : LocalDateTime</text>
+    <text class="attr" x="1017" y="405">- auteur : User</text>
+  </g>
+
+  <!-- Comment -->
+  <g>
+    <rect x="1005" y="438" width="335" height="108" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+    <path d="M1013 438 H1332 Q1340 438 1340 446 V465 H1005 V446 Q1005 438 1013 438 Z" fill="#0f766e"/>
+    <text class="cls-title" x="1017" y="456">Comment</text>
+    <text class="attr" x="1017" y="482">- id : Long</text>
+    <text class="attr" x="1017" y="497">- texte : String</text>
+    <text class="attr" x="1017" y="512">- dateCommentaire : LocalDateTime</text>
+    <text class="attr" x="1017" y="527">- auteur : User</text>
+  </g>
+
+  <!-- Rapport -->
+  <g>
+    <rect x="505" y="528" width="370" height="126" rx="8" fill="#ffffff" stroke="#9a7b14" stroke-width="1.5"/>
+    <path d="M513 528 H867 Q875 528 875 536 V555 H505 V536 Q505 528 513 528 Z" fill="#9a7b14"/>
+    <text class="cls-title" x="517" y="546">Rapport</text>
+    <text class="attr" x="517" y="573">- id : Long</text>
+    <text class="attr" x="517" y="588">- titre : String</text>
+    <text class="attr" x="517" y="603">- periode : String</text>
+    <text class="attr" x="517" y="618">- statut : StatutRapport</text>
+    <text class="attr" x="517" y="633">- dateCreation : LocalDateTime</text>
+    <text class="attr" x="517" y="648">- auteur : User</text>
+  </g>
+
+  <!-- Légende -->
+  <rect x="1005" y="580" width="335" height="84" rx="10" fill="#f8fafd" stroke="#cbd5e1"/>
+  <text class="legend-title" x="1020" y="602">Légende</text>
+  <path d="M1020 622 V612 H1032 M1026 612 L1020 606" fill="none" stroke="#1b3a8a" stroke-width="1.5"/>
+  <text class="legend-text" x="1042" y="620">Héritage / spécialisation</text>
+  <line x1="1020" y1="638" x2="1040" y2="638" stroke="#64748b" stroke-width="1.6"/>
+  <text class="legend-text" x="1042" y="642">Association (1 — *)</text>
+  <text class="legend-text" x="1020" y="658">Enums : Role, Priorite, StatutTicket, StatutRapport</text>
+</svg>

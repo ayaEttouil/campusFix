@@ -1,0 +1,97 @@
+\chapter{Déploiement, exploitation et intégration continue}
+\label{chap:deploiement}
+
+\section{Principes de déploiement}
+
+Le déploiement de CampusFix sépare les responsabilités entre le dépôt de code, la chaîne de construction et l'environnement de production. Les secrets (mot de passe PostgreSQL, secret JWT, clés de signature Android) ne sont jamais stockés dans le dépôt : ils sont fournis par des variables d'environnement ou des variables protégées de la chaîne CI/CD. Le dépôt ne contient que des modèles (\code{.env.example}, \code{key.properties.example}) et des fichiers de configuration non sensibles.
+
+Le backend est livré sous forme d'un JAR exécutable produit par le wrapper Maven. En production, il tourne sous un utilisateur système dédié et il est exposé derrière un reverse proxy Nginx qui termine TLS, sert les interfaces web (Flutter Web à la racine et console Angular sous \code{/admin} dans l'architecture cible) et proxifie \code{/api} vers le backend. L'application Flutter est livrée sous forme d'APK signé et de dossier web, publiés comme artefacts de pipeline ; la console Angular produit un build statique intégré à la même chaîne.
+
+\section{Déploiement du backend en production}
+
+Le dossier \code{deploy/} du backend fournit l'unité systemd \code{campusfix-backend.service} et le modèle \code{campusfix.env.example}. Le tableau~\ref{tab:deploiement-backend} rappelle les éléments clés de cette configuration.
+
+\begin{table}[H]
+\centering
+\caption{Éléments de déploiement du backend.}
+\label{tab:deploiement-backend}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.3cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Élément} & \thd{Configuration} \\
+\midrule
+Artefact & \code{target/campusfix-backend-1.0.0.jar}, copié sous \code{/opt/campusfix/campusfix-backend.jar}. \\
+Utilisateur & Compte système \code{campusfix}, sans shell de connexion ; le service ne tourne jamais en root. \\
+Service & Unité systemd \code{campusfix-backend.service}, \code{After=postgresql.service}, redémarrage automatique en cas d'échec, arrêt gracieux. \\
+Environnement & Fichier \code{/etc/campusfix/campusfix.env}, lisible uniquement par root (\code{chmod 600}), contenant \code{DB\_URL}, \code{DB\_USER}, \code{DB\_PASSWORD}, \code{JWT\_SECRET}, \code{CORS\_ALLOWED\_ORIGINS}. \\
+Profil & \code{--spring.profiles.active=prod} : Flyway actif, \code{ddl-auto=validate}, données initiales désactivées. \\
+Reverse proxy & Nginx en terminaison TLS, redirection vers \code{127.0.0.1:8080} ; l'API n'est pas exposée directement. \\
+Durcissement & \code{NoNewPrivileges}, \code{PrivateTmp}, \code{ProtectSystem}, \code{ProtectHome} dans l'unité systemd. \\
+Supervision & \code{systemctl status campusfix-backend}, journaux via \code{journalctl -u campusfix-backend}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La séquence de déploiement manuelle est la suivante : construction et tests du JAR, sauvegarde de l'ancien JAR, copie du nouveau JAR, vérification des permissions, rechargement de systemd si l'unité change, redémarrage du service, puis contrôle de santé (statut systemd et requête HTTP sur l'API ou Swagger). En cas d'échec, l'ancien JAR est restauré et le service redémarré. Les migrations Flyway étant immuables, une évolution de schéma doit faire l'objet d'une nouvelle migration plutôt que d'une modification d'une migration déjà appliquée.
+
+\section{Construction et livraison des frontends}
+
+\subsection{Application Flutter et APK Android}
+
+L'APK est construit avec Flutter et signé avec un keystore de production. Le pipeline GitLab mobile est déjà défini dans \code{.gitlab-ci.yml} et décrit au chapitre~\ref{chap:mobile}. Il s'appuie sur l'image \code{ghcr.io/cirruslabs/flutter:3.50.1}, exécute les contrôles de qualité puis produit l'APK release. Les variables sensibles (keystore encodé en base64, mots de passe et alias) sont stockées dans les variables CI/CD protégées et injectées uniquement au moment du build. L'aperçu Flutter Web est compilé avec la même base de code et déposé dans le répertoire servi à la racine par Nginx.
+
+\subsection{Console web Angular (cible)}
+
+Le second frontend suit la même logique de chaîne : installation reproductible avec \code{npm ci}, lint, tests unitaires headless et build de production Angular. Le résultat est un ensemble de fichiers statiques (\code{dist/campusfix-web/browser}) publié dans \code{/var/www/campusfix/admin} sur \code{prod-vm} et servi sous \code{/admin/} avec repli SPA vers \code{/admin/index.html}. L'URL d'API étant relative (\code{/api}), aucun secret ni aucune adresse interne ne sont embarqués dans le bundle ; le jeton reste fourni à l'exécution par l'utilisateur connecté.
+
+\begin{lstlisting}[style=cfjson,caption={Étapes cibles de construction de la console Angular.},label={lst:pipeline-angular}]
+image: node:22-alpine
+cache: { key: npm-web, paths: [web_campusfix/node_modules] }
+script:
+  - cd web_campusfix
+  - npm ci
+  - npm run lint
+  - npm test -- --watch=false --browsers=ChromeHeadless
+  - npm run build -- --configuration production
+artifacts:
+  paths: [web_campusfix/dist/campusfix-web/browser]
+\end{lstlisting}
+
+\section{Architecture de déploiement cible à trois machines virtuelles}
+
+À l'échelle du projet, l'infrastructure cible est organisée autour de trois machines virtuelles aux rôles séparés, conformément aux exigences de traçabilité et de moindre privilège. Le tableau~\ref{tab:vm-cible} en présente la répartition.
+
+\begin{table}[H]
+\centering
+\caption{Architecture cible de l'infrastructure (trois VM).}
+\label{tab:vm-cible}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.4cm} L{5.0cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Machine} & \thd{Rôle} & \thd{Composants et responsabilités} \\
+\midrule
+\texttt{gitlab-vm} & Dépôt de code et forge & GitLab CE : dépôts, branches protégées, merge requests, registre d'artefacts, variables CI/CD protégées. \\
+\texttt{build-vm} & Construction et tests & GitLab Runner en mode \code{shell}, JDK 17, Maven, Flutter, Android SDK, Node.js 22 et Angular CLI ; exécution des jobs de build et de test. \\
+\texttt{prod-vm} & Production & Nginx (Flutter Web sur \code{/}, console Angular sur \code{/admin}, proxy \code{/api}, répertoire \code{/apk/}), service systemd \code{campusfix-backend}, PostgreSQL local, pare-feu UFW. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le flux cible est le suivant : un push ou une merge request vers la branche principale déclenche la pipeline sur \code{build-vm} ; les jobs construisent le JAR, exécutent les tests, compilent Flutter Web, l'APK et la console Angular, puis publient les artefacts dans GitLab. Le déploiement vers \code{prod-vm} est une action manuelle et contrôlée, limitée à la branche principale : copie du JAR, sauvegarde de l'ancien, redémarrage du service systemd, publication des fichiers Flutter Web et de la console Angular dans Nginx et dépôt de l'APK dans le répertoire de livraison. Les ports internes (PostgreSQL 5432, backend 8080) restent liés à \code{127.0.0.1} ; seuls SSH, HTTP et HTTPS sont exposés selon des règles restreintes.
+
+\begin{encadre}[Sécurité de l'infrastructure cible]
+Accès SSH par clé uniquement, compte de déploiement dédié, sudoers limité aux commandes strictement nécessaires (\code{systemctl restart/status campusfix-backend}, \code{nginx -t}, \code{systemctl reload nginx}), pare-feu UFW restreignant SSH à la machine de build et n'ouvrant que les ports web. Aucun secret n'est présent dans le dépôt ; les sauvegardes GitLab et PostgreSQL sont planifiées et testées. Le détail des commandes d'installation et des règles réseau est maintenu dans la documentation d'exploitation.
+\end{encadre}
+
+\section{Sécurité opérationnelle et sauvegardes}
+
+\begin{itemize}
+  \item \textbf{Secrets} : \code{JWT\_SECRET} d'au moins 32 octets, stable entre les redémarrages ; mot de passe PostgreSQL fort ; \code{CORS\_ALLOWED\_ORIGINS} limité aux origines réellement utilisées.
+  \item \textbf{Réseau} : PostgreSQL et l'application ne sont pas exposés publiquement ; Nginx assure la terminaison TLS ; le trafic mobile release exige HTTPS.
+  \item \textbf{Sauvegardes} : sauvegarde régulière de PostgreSQL (\code{pg\_dump}) et des données GitLab (\code{gitlab-backup create}) ; procédure de restauration documentée et testée.
+  \item \textbf{Journalisation} : les journaux applicatifs sont centralisés par systemd/journald ; aucune donnée sensible (mot de passe, jeton) n'est journalisée.
+\end{itemize}
+
+\section{Conclusion}
+
+Le déploiement repose sur des artefacts reproductibles, une configuration par environnements et une séparation nette entre construction et production. Le dépôt fournit l'unité systemd, le modèle de secrets et la pipeline mobile ; l'infrastructure à trois VM, la pipeline Angular et le déploiement automatisé des deux frontends constituent l'architecture cible. Moindre privilège, secrets externalisés et sauvegardes testées complètent la démarche.

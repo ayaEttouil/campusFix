@@ -1,0 +1,196 @@
+\chapter{Frontend Flutter : application mobile et web}
+\label{chap:mobile}
+
+\section{Objectifs et contraintes}
+
+L'application Flutter constitue le premier des deux frontends de CampusFix et le client principal de l'API REST pour les usagers et les interventions de terrain. Elle cible Android (APK) et propose un aperçu web utilisable sans émulateur, ce qui facilite les démonstrations et les tests. Ses objectifs sont les suivants : offrir une expérience fluide et cohérente quel que soit le rôle, guider l'utilisateur dans la déclaration d'un incident, visualiser l'état des demandes et les indicateurs de pilotage, et garantir qu'aucune donnée sensible (jeton JWT, mot de passe) n'est exposée ou journalisée. Le second frontend, la console web Angular dédiée à l'administration et à la gestion, est présenté au chapitre~\ref{chap:web} ; les deux clients partagent le même contrat REST et les mêmes règles appliquées côté serveur.
+
+L'application ne stocke pas les données métier hors ligne : l'API reste l'unique source de vérité et le backend conserve l'autorité sur les droits et les transitions. Le client applique cependant un filtrage et des gardes de navigation par rôle pour offrir une interface pertinente et éviter les appels inutiles.
+
+\section{Stack technique et dépendances}
+
+Le tableau~\ref{tab:stack-mobile} récapitule les versions déclarées dans \code{pubspec.yaml}. L'application utilise Flutter 3.50.1 stable et Dart 3.14, avec le paquet officiel \code{material\_ui} pour Material 3.
+
+\begin{table}[H]
+\centering
+\caption{Dépendances et outillage de l'application mobile.}
+\label{tab:stack-mobile}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} L{2.2cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Composant / paquet} & \thd{Version} & \thd{Usage} \\
+\midrule
+Flutter / Dart & 3.50.1 / 3.14.0 & Framework et langage. \\
+\smallcode{material\_ui} & 1.11.1 & Widgets Material 3 officiels. \\
+\smallcode{flutter\_riverpod} & 3.5.0 & Gestion d'état, injection de dépendances, providers. \\
+\smallcode{go\_router} & 18.1.4 & Navigation déclarative, redirections et gardes de rôle. \\
+\smallcode{dio} & 5.11.1 & Client HTTP, intercepteurs et annulation. \\
+\smallcode{flutter\_secure\_storage} & 11.2.0 & Stockage sécurisé du jeton JWT (Keystore / Keychain). \\
+\smallcode{jwt\_decoder} & 2.0.1 & Lecture des revendications et contrôle d'expiration au démarrage. \\
+\smallcode{fl\_chart} & 1.3.1 & Graphiques en barres et camemberts du tableau de bord. \\
+\smallcode{intl} & 0.20.3 & Formatage des dates et de la locale française. \\
+\smallcode{mocktail} & 1.0.5 & Mocks pour les tests unitaires et de widgets. \\
+\smallcode{flutter\_lints} & 6.0.0 & Règles d'analyse statique. \\
+Android & 1.0.0+1 & Application \code{com.campusfix.mobile}, version 1.0.0+1. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'URL de l'API est injectée à la compilation par \code{--dart-define=API\_BASE\_URL=...}. Par défaut, l'application vise \code{http://10.0.2.2:8080}, adresse de l'hôte vue depuis l'émulateur Android. Les délais réseau sont fixés dans \code{Env} : 15 secondes pour la connexion, 20 secondes pour la réception et l'envoi.
+
+\section{Architecture feature-first}
+
+L'application est organisée selon une architecture \emph{feature-first} : chaque fonctionnalité métier possède ses propres couches \code{data}, \code{application} et \code{presentation}, tandis que le dossier \code{core} regroupe les briques transverses. La figure~\ref{fig:archi-mobile} illustre cette organisation.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{diagrams/fig_architecture_mobile}}
+\caption{Architecture de l'application Flutter (feature-first).}
+\label{fig:archi-mobile}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Couche \code{data}} : repositories spécialisés (\code{AuthRepository}, \code{TicketsRepository}, \code{CategoriesRepository}, \code{CommentsRepository}, \code{StatistiquesRepository}, \code{RapportsRepository}, \code{AdminRepository}, \code{AgentsRepository}) et modèles Dart immuables avec constructeurs \code{fromJson} tolérants. Un format de réponse inattendu lève une \code{ApiException} au message lisible.
+  \item \textbf{Couche \code{application}} : providers Riverpod, \code{Notifier} et états immuables (\code{AuthState}, \code{TicketsState}, \code{AuthController}, \code{TicketsController}). Cette couche orchestre les appels, la pagination, les filtres, les erreurs et les actions utilisateur.
+  \item \textbf{Couche \code{presentation}} : écrans et widgets spécifiques (\code{LoginScreen}, \code{TicketsListScreen}, \code{TicketDetailScreen}, \code{TicketFormScreen}, \code{DashboardScreen}, \code{RapportsScreen}, \code{RapportFormScreen}, \code{AdminScreen}, \code{ProfileScreen}) et composants partagés du design system.
+  \item \textbf{Noyau \code{core}} : configuration (\code{Env}), réseau (\code{dio\_client}, \code{AuthInterceptor}, \code{ApiClient}, \code{TokenStorage}, \code{SessionEvents}), modèles d'énumérations partagés, routeur (\code{app\_router}, \code{RoleShell}), thème et design system, validateurs et formatage des dates.
+\end{itemize}
+
+\needspace{13cm}
+\begin{lstlisting}[style=cfjson,caption={Arborescence simplifiée du dossier \code{lib/}.},label={lst:arbo-mobile}]
+lib/
+  main.dart                  initialisation (locale fr_FR, ProviderScope)
+  app.dart                   MaterialApp.router, thème clair, routeur
+  core/
+    config/env.dart          API_BASE_URL, délais réseau
+    models/enums.dart        Role, StatutTicket, Priorite
+    network/                 Dio, AuthInterceptor, ApiClient, TokenStorage
+    router/                  app_router.dart, role_shell.dart
+    theme/                   couleurs, typographie, espacements, thème Material 3
+    utils/                   validateurs, formats de dates
+    widgets/                 boutons, cartes, chips, états, squelettes, dialogues
+  features/
+    auth/                    data/ + application/ + presentation/
+    tickets/                 liste, détail, formulaire, suggestion, filtres
+    comments/                commentaires d'un ticket
+    dashboard/               statistiques et graphiques
+    rapports/                liste, formulaire, détail, envoi
+    admin/                   catégories, utilisateurs, archivage
+    profile/                 profil et déconnexion
+\end{lstlisting}
+
+\section{Couche réseau, session et sécurité}
+
+\code{dioProvider} construit un client \code{Dio} configuré avec l'URL de base et les délais. Un \code{AuthInterceptor} est ajouté à la chaîne :
+
+\begin{itemize}
+  \item à chaque requête, sauf pour la route publique \code{/api/auth/login}, il lit le jeton dans \code{TokenStorage} et ajoute l'en-tête \code{Authorization: Bearer <JWT>} ;
+  \item en cas de réponse \code{401}, il supprime le jeton stocké et émet un événement via \code{SessionEvents} ; l'\code{AuthController} repasse alors en état non authentifié avec le message \og{} Session expirée, veuillez vous reconnecter. \fg{} ;
+  \item \code{ApiClient} enveloppe les appels GET, POST, PUT, PATCH et DELETE et convertit toute \code{DioException} en \code{ApiException} porteuse d'un message compréhensible.
+\end{itemize}
+
+Le jeton est conservé dans \code{flutter\_secure\_storage}, jamais dans \code{SharedPreferences} ni dans les journaux. Au démarrage, \code{AuthRepository.restaurerSession()} relit le jeton, vérifie son expiration avec \code{JwtDecoder.isExpired}, puis reconstruit le profil à partir des revendications \code{uid}, \code{sub}, \code{nom} et \code{role}. Si le jeton est expiré ou illisible, il est supprimé et l'utilisateur est redirigé vers la connexion. Les requêtes HTTP en clair ne sont autorisées qu'en debug ; la version release suppose une API servie en HTTPS.
+
+\section{Authentification et navigation par rôle}
+
+\code{AuthController} expose trois états : \code{initializing}, \code{unauthenticated} et \code{authenticated}. Au lancement, \code{SplashScreen} reste affiché pendant la restauration de session, puis le routeur \code{go\_router} redirige vers la connexion ou vers l'accueil du rôle. Le routeur écoute les changements d'état d'authentification et applique deux règles : rediriger les visiteurs vers \code{/login}, et interdire les chemins qui ne correspondent pas au rôle courant.
+
+\begin{table}[H]
+\centering
+\caption{Routes principales et espaces par rôle.}
+\label{tab:routes-mobile}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{2.1cm} L{6.2cm} Y@{}}
+\toprule
+\rowcolor{cfblue!7}\thd{Rôle} & \thd{Routes principales} & \thd{Écrans et actions} \\
+\midrule
+Tous / public & \code{/splash}, \code{/login} & Restauration de session, connexion. \\
+\texttt{USER} & \code{/user/demandes}, \code{/user/nouvelle}, \code{/user/profil} & Mes demandes, création, profil. \\
+\texttt{AGENT} & \code{/agent/demandes}, \code{/agent/attribuees}, \code{/agent/tableau-de-bord}, \code{/agent/profil} & Mes demandes, demandes attribuées, tableau de bord, profil. \\
+\texttt{ADJOINT} & \code{/adjoint/tableau-de-bord}, \code{/adjoint/rapports}, \code{/adjoint/profil} & Statistiques globales, rapports, profil. \\
+\texttt{ADMIN} & \code{/admin/demandes}, \code{/admin/tableau-de-bord}, \code{/admin/rapports}, \code{/admin/administration}, \code{/admin/profil} & Toutes les demandes, statistiques, rapports, administration, profil. \\
+Partagé & \code{/tickets/nouveau}, \code{/tickets/:id}, \code{/tickets/:id/modifier}, \code{/rapports/nouveau}, \code{/rapports/:id/modifier} & Formulaires et détail, soumis aux gardes de rôle. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le composant \code{RoleShell} fournit une barre de navigation inférieure Material 3 adaptée au rôle (Demandes, Tableau de bord, Rapports, Administration, Profil). Les actions sensibles restent contrôlées côté serveur : les gardes de navigation améliorent l'expérience mais ne remplacent pas les \code{@PreAuthorize} et les vérifications de service.
+
+\section{Fonctionnalités par module}
+
+\subsection{Authentification et profil}
+
+L'écran de connexion valide localement le format de l'email et la présence du mot de passe, puis appelle \code{/api/auth/login}. En cas de succès, le jeton et le profil sont enregistrés et l'utilisateur est redirigé vers son espace. En cas d'échec, le message renvoyé par l'API est affiché. Le profil affiche le nom, l'email et le rôle, et propose la déconnexion avec suppression du jeton.
+
+\subsection{Tickets : liste, filtres et pagination}
+
+\code{TicketsListScreen} fonctionne selon trois modes : \og{} Mes demandes \fg{}, \og{} Demandes attribuées \fg{} et \og{} Toutes les demandes \fg{}. La liste propose une recherche avec temporisation, des filtres par statut, priorité et catégorie, un rafraîchissement par geste de tirer-vers-le-bas et une pagination infinie (10 éléments par page, avec chargement automatique des pages suivantes). Pour un agent, le contrôleur filtre localement les tickets attribués ou créés afin de respecter la sémantique des onglets. Les états chargement, erreur et liste vide sont rendus par des composants dédiés.
+
+\subsection{Détail, historique et commentaires}
+
+\code{TicketDetailScreen} présente la référence, le titre, le statut, la priorité, la catégorie, l'année académique, le créateur, l'agent assigné, la date de création, une barre de progression des statuts, l'historique complet et les commentaires. L'écran est en lecture seule si le ticket est clôturé ou archivé. Un commentaire peut être ajouté sur un ticket visible non clôturé et non archivé. Les actions de modification, de changement de statut et d'assignation ne sont affichées que si le rôle et l'état du ticket les autorisent : l'administrateur peut assigner, l'agent assigné ou l'administrateur peut changer le statut.
+
+\subsection{Création et suggestion intelligente}
+
+\code{TicketFormScreen} gère la création et la modification. Il valide localement le titre (5 à 100 caractères), la description, la catégorie et la priorité, puis envoie le DTO au backend. Après 600 ms d'inactivité sur la description, il interroge \code{POST /api/tickets/suggestion} et affiche la catégorie et la priorité proposées, applicables en un clic. Les erreurs de validation renvoyées par le serveur sont affichées champ par champ.
+
+\subsection{Tableau de bord}
+
+\code{DashboardScreen} affiche des cartes de synthèse (total, non clôturés, clôturés, archivés, délai moyen de résolution), un graphique en barres par statut, un camembert par priorité et une répartition par catégorie. Pour un adjoint ou un administrateur, les données proviennent de \code{/api/statistiques/globales}. Pour un agent, le tableau de bord est calculé localement à partir des demandes visibles, le backend n'exposant pas de statistiques pour ce rôle.
+
+\subsection{Rapports}
+
+Un adjoint consulte ses rapports, crée un brouillon pré-rempli avec les statistiques courantes, le modifie, le supprime ou l'envoie après confirmation. Un administrateur voit tous les rapports, les consulte et les marque comme lus. Les statuts \texttt{BROUILLON}, \texttt{ENVOYE} et \texttt{LU} sont représentés par des pastilles colorées ; le détail d'un rapport est présenté dans une feuille modale.
+
+\subsection{Administration}
+
+L'espace d'administration regroupe trois onglets : catégories, utilisateurs et archivage. Les catégories peuvent être ajoutées, renommées ou supprimées avec confirmation. Les utilisateurs sont affichés en lecture seule dans l'application mobile. L'archivage affiche l'année active, les compteurs de tickets, la nouvelle année proposée et le choix \texttt{CLOTURER}/\texttt{REPORTER} ; une double confirmation protège l'action irréversible. Le résultat et l'historique des années sont affichés après l'opération. L'export CSV et la consultation détaillée des années archivées, ainsi que le CRUD complet des utilisateurs, sont pris en charge par la console web Angular (chapitre~\ref{chap:web}) et restent disponibles via l'API.
+
+\section{Design system et expérience utilisateur}
+
+L'application suit un thème clair unique, pensé comme une identité universitaire contemporaine : bleu principal \texttt{\#1B3A8A}, or \texttt{\#C9A227}, fond gris très clair \texttt{\#F5F7FA} et typographie Inter embarquée. Material 3 est utilisé à travers le paquet \code{material\_ui}. Les jetons de conception (couleurs, typographie, espacements, rayons, ombres, durées) sont centralisés dans \code{lib/core/theme}.
+
+Les composants partagés couvrent les cartes, boutons, champs, pastilles de statut et de priorité, avatars, listes groupées, squelettes de chargement, états vide et erreur, illustrations, dialogues, feuilles modales et snackbars. Les transitions de page et les retours haptiques/visuels sont harmonisés. Cette approche réduit les duplications et garantit la cohérence entre les écrans et les rôles.
+
+\section{Captures d'écran}
+
+Les figures~\ref{fig:mobile-1} et~\ref{fig:mobile-2} présentent des captures issues de l'aperçu de l'application avec le jeu de données de démonstration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.285\linewidth]{images/login.png}\hfill
+\includegraphics[width=0.285\linewidth]{images/ticket-form.png}\hfill
+\includegraphics[width=0.285\linewidth]{images/ticket-detail.png}
+\caption{Application mobile : connexion, nouvelle demande et détail d'un ticket.}
+\label{fig:mobile-1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.285\linewidth]{images/admin-dashboard.png}\hfill
+\includegraphics[width=0.285\linewidth]{images/admin-archivage.png}\hfill
+\includegraphics[width=0.285\linewidth]{images/adjoint-rapports.png}
+\caption{Application mobile : tableau de bord, archivage annuel et rapports de l'adjoint.}
+\label{fig:mobile-2}
+\end{figure}
+
+\needspace{6cm}
+\section{Build Android, signature et intégration continue}
+
+La génération de l'APK s'effectue avec Flutter :
+
+\needspace{4cm}
+\begin{lstlisting}[style=cfjson,caption={Commandes de build de l'APK.},label={lst:build-apk}]
+flutter pub get
+flutter build apk --debug
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com
+\end{lstlisting}
+
+La configuration Android (\code{android/app/build.gradle.kts}) applique Java 17, l'identifiant \code{com.campusfix.mobile} et la version \code{1.0.0+1}. En l'absence de \code{android/key.properties}, le build release utilise la clé de debug pour permettre les vérifications locales ; cet APK ne doit pas être publié. En production, le keystore et ses mots de passe restent hors du dépôt, dans \code{android/key.properties} ignoré par Git ou dans les variables CI/CD.
+
+Le pipeline GitLab mobile (\code{.gitlab-ci.yml}) utilise l'image \code{ghcr.io/cirruslabs/flutter:3.50.1} et deux étapes : \code{quality} exécute \code{flutter pub get}, \code{flutter analyze} et \code{flutter test} ; \code{build\_apk} reconstruit le keystore depuis \code{KEYSTORE\_BASE64}, génère \code{key.properties}, puis produit l'APK release avec l'URL d'API fournie et le conserve comme artefact pendant une semaine. Les variables \code{API\_BASE\_URL}, \code{KEYSTORE\_BASE64}, \code{KEYSTORE\_PASSWORD}, \code{KEY\_PASSWORD} et \code{KEY\_ALIAS} doivent être définies et protégées dans GitLab.
+
+\section{Conclusion}
+
+L'application Flutter met à disposition des parcours complets et cohérents pour les quatre rôles. Son architecture feature-first, son noyau réseau sécurisé et son design system facilitent la maintenance et l'évolution. La séparation entre l'interface et l'API garantit que les règles critiques restent appliquées côté serveur, tandis que le client apporte l'ergonomie, la réactivité et la restitution graphique attendues. Le chapitre suivant présente le second frontend web Angular, qui réutilise ce même contrat d'API pour l'administration et la gestion ; le chapitre~\ref{chap:tests} expose ensuite la stratégie de tests et les résultats de validation du socle livré.

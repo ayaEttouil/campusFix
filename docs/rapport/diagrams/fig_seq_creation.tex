@@ -1,0 +1,52 @@
+% Séquence 2 : suggestion et création d'un ticket
+\begingroup
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[font=\sffamily\scriptsize, >={Latex[length=2.0mm,width=1.45mm]}]
+  % Participants
+  \node[seqparticipant, text width=2.38cm] (p1) at (-6.9,0.55) {Utilisateur};
+  \node[seqparticipant, text width=2.38cm] (p2) at (-4.14,0.55) {Frontend\\{\tiny Flutter / Angular}};
+  \node[seqparticipant, text width=2.38cm] (p3) at (-1.38,0.55) {TicketController};
+  \node[seqparticipant, text width=2.38cm] (p4) at (1.38,0.55) {Suggestion\\Service};
+  \node[seqparticipant, text width=2.38cm] (p5) at (4.14,0.55) {TicketService};
+  \node[seqparticipant, text width=2.38cm] (p6) at (6.9,0.55) {PostgreSQL};
+
+  \foreach \x in {-6.9,-4.14,-1.38,1.38,4.14,6.9}
+    \draw[seqlifeline] (\x,0) -- (\x,-20.3);
+
+  % Phase 1 : suggestion
+  \draw[seqmsg] (-6.9,-1.05) -- node[seqlabel, above=2pt, text width=2.6cm] {saisit la description\\du problème} (-4.14,-1.05);
+  \draw[seqmsg] (-4.14,-2.05) -- node[seqlabel, above=2pt, text width=2.85cm] {POST /api/tickets/\\suggestion\\\{description\}} (-1.38,-2.05);
+  \draw[seqmsg] (-1.38,-3.25) -- node[seqlabel, above=2pt, text width=2.85cm] {suggerer(description)} (1.38,-3.25);
+
+  % Auto-appel SuggestionService
+  \draw[seqmsg] (1.38,-4.15) -- ++(0.42,0) -- ++(0,-0.55) -- (1.38,-4.7);
+  \node[seqself, anchor=west, text width=2.2cm] at (1.86,-4.42) {normaliser, scorer\\les mots-clés};
+
+  \draw[seqreturn] (1.38,-5.2) -- node[seqlabel, above=2pt, text width=2.9cm] {SuggestionResponse\\\{categorieId, categorie,\\priorite\}} (-1.38,-5.2);
+  \draw[seqreturn] (-1.38,-6.35) -- node[seqlabel, above=2pt, text width=2.85cm] {200 OK} (-4.14,-6.35);
+  \draw[seqreturn] (-4.14,-7.15) -- node[seqlabel, above=2pt, text width=2.6cm] {affiche la proposition} (-6.9,-7.15);
+
+  % Phase 2 : création
+  \draw[seqmsg] (-6.9,-8.0) -- node[seqlabel, above=2pt, text width=2.6cm] {valide et soumet\\la demande} (-4.14,-8.0);
+  \draw[seqmsg] (-4.14,-9.0) -- node[seqlabel, above=2pt, text width=2.85cm] {POST /api/tickets\\DTO validé} (-1.38,-9.0);
+  \draw[seqmsg] (-1.38,-10.0) -- node[seqlabel, above=2pt, text width=3.0cm] {creer(TicketRequest)} (4.14,-10.0);
+  \draw[seqmsg] (4.14,-10.98) -- node[seqlabel, above=2pt, text width=3.0cm] {findActiveForUpdate()\\{[verrou pessimiste]}} (6.9,-10.98);
+  \draw[seqreturn] (6.9,-11.98) -- node[seqlabel, above=2pt, text width=3.0cm] {année active + compteur} (4.14,-11.98);
+
+  % Auto-appel TicketService
+  \draw[seqmsg] (4.14,-12.88) -- ++(0.42,0) -- ++(0,-0.52) -- (4.14,-13.4);
+  \node[seqself, anchor=west, text width=2.22cm] at (4.64,-13.12) {référence générée\\+ compteur++};
+
+  \draw[seqmsg] (4.14,-14.42) -- node[seqlabel, above=2pt, text width=3.0cm] {save(ticket +\\StatusHistory initial)} (6.9,-14.42);
+  \draw[seqreturn] (6.9,-15.48) -- node[seqlabel, above=2pt, text width=3.0cm] {ticket persisté (id)} (4.14,-15.48);
+  \draw[seqreturn] (4.14,-16.48) -- node[seqlabel, above=2pt, text width=3.2cm] {TicketResponse (201)} (-1.38,-16.48);
+  \draw[seqreturn] (-1.38,-17.42) -- node[seqlabel, above=2pt, text width=2.85cm] {201 Created + Location} (-4.14,-17.42);
+  \draw[seqreturn] (-4.14,-18.28) -- node[seqlabel, above=2pt, text width=2.6cm] {affiche la demande créée} (-6.9,-18.28);
+
+  % Note
+  \node[seqnote, anchor=north west, text width=15.1cm] at (-8.0,-19.2) {
+    \textbf{Transactions et unicité.} La suggestion est sans effet de bord. La création s'exécute dans une transaction : le verrou pessimiste sur l'année active sérialise l'incrément du compteur et empêche deux références identiques. L'historique initial (\code{null} $\rightarrow$ \code{NOUVELLE}) est enregistré dans la même transaction.
+  };
+\end{tikzpicture}
+\endgroup

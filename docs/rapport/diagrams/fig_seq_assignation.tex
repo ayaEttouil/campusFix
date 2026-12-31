@@ -1,0 +1,35 @@
+% Séquence 3 : assignation d'un ticket à un agent actif
+\begingroup
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[font=\sffamily\scriptsize, >={Latex[length=2.0mm,width=1.45mm]}]
+  % Participants
+  \node[seqparticipant, text width=2.45cm] (p1) at (-6.6,0.55) {Gestionnaire\\\normalfont\tiny(ADJOINT, ADMIN)};
+  \node[seqparticipant, text width=2.45cm] (p2) at (-3.3,0.55) {Frontend\\{\tiny Flutter / Angular}};
+  \node[seqparticipant, text width=2.45cm] (p3) at (0,0.55) {TicketController};
+  \node[seqparticipant, text width=2.45cm] (p4) at (3.3,0.55) {TicketService};
+  \node[seqparticipant, text width=2.45cm] (p5) at (6.6,0.55) {PostgreSQL};
+
+  \foreach \x in {-6.6,-3.3,0,3.3,6.6}
+    \draw[seqlifeline] (\x,0) -- (\x,-13.9);
+
+  % Messages
+  \draw[seqmsg] (-6.6,-1.05) -- node[seqlabel, above=2pt, text width=2.9cm] {choisit un agent actif} (-3.3,-1.05);
+  \draw[seqmsg] (-3.3,-2.05) -- node[seqlabel, above=2pt, text width=3.0cm] {PATCH /api/tickets/\\\{id\}/assignation\\\{agentId\}} (0,-2.05);
+  \draw[seqmsg] (0,-3.3) -- node[seqlabel, above=2pt, text width=3.0cm] {assigner(id,\\AssignationAgentRequest)} (3.3,-3.3);
+  \draw[seqmsg] (3.3,-4.35) -- node[seqlabel, above=2pt, text width=3.0cm] {findByIdAndActifTrue(\\agentId)} (6.6,-4.35);
+  \draw[seqreturn] (6.6,-5.35) -- node[seqlabel, above=2pt, text width=3.0cm] {Agent actif} (3.3,-5.35);
+  \draw[seqmsg] (3.3,-6.4) -- node[seqlabel, above=2pt, text width=3.05cm] {charger le ticket\\vérifier qu'il est modifiable} (6.6,-6.4);
+  \draw[seqreturn] (6.6,-7.45) -- node[seqlabel, above=2pt, text width=3.0cm] {Ticket} (3.3,-7.45);
+  \draw[seqmsg] (3.3,-8.45) -- node[seqlabel, above=2pt, text width=3.0cm] {ticket.setAgentAssigne(\\agent)} (6.6,-8.45);
+  \draw[seqreturn] (6.6,-9.45) -- node[seqlabel, above=2pt, text width=3.0cm] {entité modifiée} (3.3,-9.45);
+  \draw[seqreturn] (3.3,-10.4) -- node[seqlabel, above=2pt, text width=3.0cm] {TicketResponse} (0,-10.4);
+  \draw[seqreturn] (0,-11.3) -- node[seqlabel, above=2pt, text width=2.9cm] {200 OK} (-3.3,-11.3);
+  \draw[seqreturn] (-3.3,-12.15) -- node[seqlabel, above=2pt, text width=2.9cm] {confirmation d'assignation} (-6.6,-12.15);
+
+  % Note
+  \node[seqnote, anchor=north west, text width=15.0cm] at (-7.8,-12.9) {
+    \textbf{Contrôles.} L'annotation \code{@PreAuthorize} réserve l'action aux rôles ADJOINT et ADMIN. L'agent cible doit être actif (404 sinon) ; le ticket ne doit être ni archivé ni clôturé, et ne doit pas déjà être assigné à cet agent (409 sinon). L'assignation est une simple mise à jour de la relation \code{agentAssigne}.
+  };
+\end{tikzpicture}
+\endgroup

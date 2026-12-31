@@ -30,6 +30,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
 
     boolean existsByReference(String reference);
 
+    boolean existsByAnneeAcademiqueIdAndTitreIgnoreCase(Long anneeId, String titre);
+
     Page<Ticket> findByCreateurId(Long createurId, Pageable pageable);
 
     Page<Ticket> findByAgentAssigneId(Long agentId, Pageable pageable);

@@ -1,0 +1,51 @@
+% Séquence 4 : changement de statut d'un ticket
+\begingroup
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\begin{tikzpicture}[font=\sffamily\scriptsize, >={Latex[length=2.0mm,width=1.45mm]}]
+  % Participants
+  \node[seqparticipant, text width=2.45cm] (p1) at (-6.6,0.55) {Acteur autorisé\\\normalfont\tiny(agent, adjoint ou admin)};
+  \node[seqparticipant, text width=2.45cm] (p2) at (-3.3,0.55) {Frontend\\{\tiny Flutter / Angular}};
+  \node[seqparticipant, text width=2.45cm] (p3) at (0,0.55) {TicketController};
+  \node[seqparticipant, text width=2.45cm] (p4) at (3.3,0.55) {TicketService};
+  \node[seqparticipant, text width=2.45cm] (p5) at (6.6,0.55) {PostgreSQL};
+
+  \foreach \x in {-6.6,-3.3,0,3.3,6.6}
+    \draw[seqlifeline] (\x,0) -- (\x,-18.7);
+
+  % Messages d'entrée
+  \draw[seqmsg] (-6.6,-1.1) -- node[seqlabel, above=2pt, text width=2.9cm] {choisit un statut cible\\parmi les transitions} (-3.3,-1.1);
+  \draw[seqmsg] (-3.3,-2.1) -- node[seqlabel, above=2pt, text width=3.0cm] {PATCH /api/tickets/\\\{id\}/statut\\\{statut\}} (0,-2.1);
+  \draw[seqmsg] (0,-3.35) -- node[seqlabel, above=2pt, text width=3.0cm] {changerStatut(id,\\ChangementStatutRequest)} (3.3,-3.35);
+  \draw[seqmsg] (3.3,-4.4) -- node[seqlabel, above=2pt, text width=2.95cm] {findById(id)} (6.6,-4.4);
+  \draw[seqreturn] (6.6,-5.35) -- node[seqlabel, above=2pt, text width=2.95cm] {Ticket} (3.3,-5.35);
+
+  % Auto-appel TicketService
+  \draw[seqmsg] (3.3,-6.25) -- ++(0.42,0) -- ++(0,-0.55) -- (3.3,-6.8);
+  \node[seqself, anchor=west, text width=2.22cm] at (3.82,-6.52) {vérifier visibilité,\\droits et transition};
+
+  % Fragment alt
+  \draw[seqframe] (-7.85,-7.35) rectangle (7.85,-16.85);
+  \node[seqguard, anchor=north west] at (-7.85,-7.35) {alt};
+  \node[font=\sffamily\tiny, anchor=north west] at (-7.25,-7.42) {[transition valide et acteur autorisé]};
+
+  \draw[seqmsg] (3.3,-8.25) -- node[seqlabel, above=2pt, text width=2.95cm] {vérifier l'agent actif\\si cible = EN\_COURS} (6.6,-8.25);
+  \draw[seqreturn] (6.6,-9.2) -- node[seqlabel, above=2pt, text width=2.95cm] {agent actif} (3.3,-9.2);
+  \draw[seqmsg] (3.3,-10.15) -- node[seqlabel, above=2pt, text width=2.95cm] {setStatut(cible) +\\StatusHistory(auteur, date)} (6.6,-10.15);
+  \draw[seqreturn] (6.6,-11.2) -- node[seqlabel, above=2pt, text width=2.95cm] {statut et historique\\enregistrés} (3.3,-11.2);
+  \draw[seqreturn] (3.3,-12.15) -- node[seqlabel, above=2pt, text width=2.95cm] {TicketResponse} (0,-12.15);
+  \draw[seqreturn] (0,-13.05) -- node[seqlabel, above=2pt, text width=2.9cm] {200 OK} (-3.3,-13.05);
+  \draw[seqreturn] (-3.3,-13.9) -- node[seqlabel, above=2pt, text width=2.9cm] {statut mis à jour} (-6.6,-13.9);
+
+  % Branche alternative
+  \draw[dashed, cfgris!60] (-7.85,-14.35) -- (7.85,-14.35);
+  \node[font=\sffamily\tiny, anchor=north west] at (-7.25,-14.43) {[sinon : erreur métier ou droits insuffisants]};
+  \draw[seqerr] (3.3,-15.35) -- node[seqerrlabel, above=2pt, text width=2.95cm] {exception métier\\ (403 / 409)} (0,-15.35);
+  \draw[seqerr] (0,-16.35) -- node[seqerrlabel, above=2pt, text width=2.95cm] {ErreurResponse JSON} (-3.3,-16.35);
+
+  % Note
+  \node[seqnote, anchor=north west, text width=15.2cm] at (-7.8,-17.55) {
+    \textbf{Règles vérifiées.} Droits : agent assigné, adjoint ou administrateur ; l'utilisateur non assigné est refusé (403). La transition doit appartenir à l'automate (\code{TransitionStatutException}, 409). Pour entrer en \code{EN\_COURS}, un agent actif doit être assigné. Chaque succès ajoute une ligne \code{StatusHistory} avec l'auteur et la date.
+  };
+\end{tikzpicture}
+\endgroup
